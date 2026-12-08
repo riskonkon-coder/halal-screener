@@ -4,6 +4,12 @@
 
 import { useState } from "react";
 import type { Stock } from "@/data/stocks";
+import {
+  MAX_DEBT_RATIO,
+  MAX_DEPOSIT_RATIO,
+  MAX_NON_COMPLIANT_REVENUE,
+  screenStock,
+} from "@/lib/shariah";
 
 // Allowed values for the status filter buttons
 type StatusFilter = "All" | "Halal" | "Not Halal";
@@ -16,16 +22,23 @@ interface StockScreenerProps {
 
 export default function StockScreener({ stocks }: StockScreenerProps) {
   // useState stores values that change over time and automatically re-renders
-  // the UI whenever the user types in the search box or clicks a filter button.
+  // the UI whenever the user types, filters, or clicks a stock card.
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
+  const [selectedStock, setSelectedStock] = useState<Stock | null>(null);
+
+  // Pair each stock with its dynamically computed Shariah screening result
+  const screenedStocks = stocks.map((stock) => ({
+    stock,
+    result: screenStock(stock),
+  }));
 
   // .filter() creates a new array containing only the stocks that pass both
   // the status filter and the search query check.
-  const filteredStocks = stocks.filter((stock) => {
-    // 1. Check if the stock matches the selected status button
+  const filteredStocks = screenedStocks.filter(({ stock, result }) => {
+    // 1. Check if the computed status matches the selected status button
     const matchesStatus =
-      statusFilter === "All" || stock.status === statusFilter;
+      statusFilter === "All" || result.status === statusFilter;
 
     // 2. Check if the search text appears in the ticker, company name, or sector
     const query = searchQuery.trim().toLowerCase();
@@ -37,6 +50,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
 
     return matchesStatus && matchesSearch;
   });
+
+  // Compute screening details for the currently selected stock (if modal is open)
+  const selectedResult = selectedStock ? screenStock(selectedStock) : null;
 
   return (
     <div>
@@ -93,15 +109,17 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
           aria-label="Screened Stocks"
           className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3"
         >
-          {filteredStocks.map((stock) => {
-            const isHalal = stock.status === "Halal";
+          {filteredStocks.map(({ stock, result }) => {
+            const isHalal = result.status === "Halal";
 
             return (
-              <article
+              <button
                 key={stock.ticker}
-                className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 transition hover:border-emerald-500/50"
+                type="button"
+                onClick={() => setSelectedStock(stock)}
+                className="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/70 p-6 text-left transition hover:border-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               >
-                {/* Top row: ticker symbol on the left, status badge on the right */}
+                {/* Top row: ticker symbol on the left, computed status badge on the right */}
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xl font-semibold text-white">
                     {stock.ticker}
@@ -115,7 +133,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                         : "border-rose-500/30 bg-rose-500/10 text-rose-400"
                     }`}
                   >
-                    {stock.status}
+                    {result.status}
                   </span>
                 </div>
 
@@ -131,10 +149,138 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                     {stock.market}
                   </span>
                 </div>
-              </article>
+              </button>
             );
           })}
         </section>
+      )}
+
+      {/* Detail Breakdown Modal: shown only when a stock card is clicked */}
+      {selectedStock && selectedResult && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-title"
+          onClick={() => setSelectedStock(null)} // Clicking the dark backdrop closes the modal
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+        >
+          {/* stopPropagation prevents clicks inside the modal box from closing it */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
+          >
+            {/* Modal header: company info, overall badge, and close button */}
+            <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <div className="flex items-center gap-3">
+                  <h2 id="modal-title" className="font-mono text-2xl font-bold text-white">
+                    {selectedStock.ticker}
+                  </h2>
+                  <span
+                    className={`rounded-full border px-3 py-0.5 text-xs font-medium ${
+                      selectedResult.status === "Halal"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                        : "border-rose-500/30 bg-rose-500/10 text-rose-400"
+                    }`}
+                  >
+                    {selectedResult.status}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm text-slate-300">{selectedStock.name}</p>
+                <p className="text-xs text-slate-400">
+                  {selectedStock.sector} · {selectedStock.market}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedStock(null)}
+                aria-label="Close modal"
+                className="rounded-lg border border-slate-800 px-2.5 py-1 text-sm text-slate-400 transition hover:border-slate-700 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* 4 Shariah Screening Checks */}
+            <div className="mt-5 space-y-4">
+              {/* Check 1: Core Business Activity */}
+              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-slate-200">
+                    1. Core Business Activity
+                  </span>
+                  <span
+                    className={`text-xs font-semibold ${
+                      selectedResult.checks.coreBusiness
+                        ? "text-emerald-400"
+                        : "text-rose-400"
+                    }`}
+                  >
+                    {selectedResult.checks.coreBusiness ? "PASS" : "FAIL"}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-400">
+                  {selectedStock.businessNote}
+                </p>
+              </div>
+
+              {/* Checks 2-4: Financial Ratios with Percentage Bars */}
+              {[
+                {
+                  label: "2. Non-Compliant Revenue",
+                  value: selectedStock.nonCompliantRevenuePct,
+                  limit: MAX_NON_COMPLIANT_REVENUE,
+                  passed: selectedResult.checks.nonCompliantRevenue,
+                },
+                {
+                  label: "3. Interest-Bearing Debt / Market Cap",
+                  value: selectedStock.debtToMarketCapPct,
+                  limit: MAX_DEBT_RATIO,
+                  passed: selectedResult.checks.debtRatio,
+                },
+                {
+                  label: "4. Interest-Bearing Deposits / Market Cap",
+                  value: selectedStock.interestDepositsToMarketCapPct,
+                  limit: MAX_DEPOSIT_RATIO,
+                  passed: selectedResult.checks.depositRatio,
+                },
+              ].map((check) => (
+                <div
+                  key={check.label}
+                  className="rounded-xl border border-slate-800 bg-slate-950/60 p-4"
+                >
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="font-medium text-slate-200">{check.label}</span>
+                    <span
+                      className={`text-xs font-semibold ${
+                        check.passed ? "text-emerald-400" : "text-rose-400"
+                      }`}
+                    >
+                      {check.passed ? "PASS" : "FAIL"}
+                    </span>
+                  </div>
+
+                  {/* Numeric value vs. allowed threshold */}
+                  <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400">
+                    <span>Current: {check.value.toFixed(1)}%</span>
+                    <span>Limit: &lt; {check.limit}%</span>
+                  </div>
+
+                  {/* Visual percentage bar (capped at 100% width) */}
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        check.passed ? "bg-emerald-500" : "bg-rose-500"
+                      }`}
+                      style={{ width: `${Math.min(check.value, 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

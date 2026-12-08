@@ -4,65 +4,112 @@ export interface Stock {
   name: string;
   sector: string;
   market: string; // e.g., "US", "EU", "Saudi"
-  status: "Halal" | "Not Halal"; // Union type: only these two exact strings are allowed
+  coreBusinessHalal: boolean; // true if the company's main business is Shariah-permissible
+  businessNote: string; // short explanation of the company's core business
+  nonCompliantRevenuePct: number; // % of revenue from non-compliant sources (0-100)
+  debtToMarketCapPct: number; // interest-bearing debt / market cap % (0-100)
+  interestDepositsToMarketCapPct: number; // interest-bearing deposits / market cap % (0-100)
 }
 
-// Sample global stocks for Stage 2 (6 Halal, 2 Not Halal)
+// Sample global stocks for Stage 3 (status is now calculated automatically by screenStock)
 export const SAMPLE_STOCKS: Stock[] = [
   {
     ticker: "AAPL",
     name: "Apple Inc.",
     sector: "Technology",
     market: "US",
-    status: "Halal",
+    coreBusinessHalal: true,
+    businessNote: "Consumer tech, hardware & digital services",
+    nonCompliantRevenuePct: 0.4,
+    debtToMarketCapPct: 3.1,
+    interestDepositsToMarketCapPct: 1.9,
   },
   {
     ticker: "NVDA",
     name: "NVIDIA Corporation",
     sector: "Semiconductors",
     market: "US",
-    status: "Halal",
+    coreBusinessHalal: true,
+    businessNote: "AI chips, GPUs & data center computing",
+    nonCompliantRevenuePct: 0.2,
+    debtToMarketCapPct: 0.4,
+    interestDepositsToMarketCapPct: 1.2,
   },
   {
     ticker: "TSLA",
     name: "Tesla, Inc.",
     sector: "Automotive & Energy",
     market: "US",
-    status: "Halal",
+    coreBusinessHalal: true,
+    businessNote: "Electric vehicles, batteries & solar energy",
+    nonCompliantRevenuePct: 0.8,
+    debtToMarketCapPct: 1.6,
+    interestDepositsToMarketCapPct: 3.8,
   },
   {
     ticker: "ASML",
     name: "ASML Holding N.V.",
     sector: "Semiconductors",
     market: "EU",
-    status: "Halal",
+    coreBusinessHalal: true,
+    businessNote: "Lithography systems for chip manufacturing",
+    nonCompliantRevenuePct: 0.1,
+    debtToMarketCapPct: 1.5,
+    interestDepositsToMarketCapPct: 2.1,
   },
   {
     ticker: "MSFT",
     name: "Microsoft Corporation",
     sector: "Technology",
     market: "US",
-    status: "Halal",
+    coreBusinessHalal: true,
+    businessNote: "Cloud computing, enterprise software & AI",
+    nonCompliantRevenuePct: 0.6,
+    debtToMarketCapPct: 2.2,
+    interestDepositsToMarketCapPct: 2.5,
   },
   {
     ticker: "2222.SR",
     name: "Saudi Aramco",
     sector: "Energy",
     market: "Saudi",
-    status: "Halal",
+    coreBusinessHalal: true,
+    businessNote: "Oil, natural gas & petrochemicals",
+    nonCompliantRevenuePct: 0.5,
+    debtToMarketCapPct: 4.3,
+    interestDepositsToMarketCapPct: 5.1,
+  },
+  {
+    ticker: "BA",
+    name: "The Boeing Company",
+    sector: "Aerospace",
+    market: "US",
+    coreBusinessHalal: true,
+    businessNote: "Commercial airplanes & aerospace engineering",
+    nonCompliantRevenuePct: 2.4,
+    debtToMarketCapPct: 46.5, // Fails the < 30% debt-to-market-cap rule
+    interestDepositsToMarketCapPct: 8.2,
   },
   {
     ticker: "JPM",
     name: "JPMorgan Chase & Co.",
     sector: "Conventional Banking",
     market: "US",
-    status: "Not Halal",
+    coreBusinessHalal: false,
+    businessNote: "Conventional interest-based banking & lending",
+    nonCompliantRevenuePct: 68.0,
+    debtToMarketCapPct: 54.0,
+    interestDepositsToMarketCapPct: 41.0,
   },
   {
     ticker: "BUD",
     name: "Anheuser-Busch InBev",
     sector: "Alcohol & Beverages",
     market: "EU",
-    status: "Not Halal",
+    coreBusinessHalal: false,
+    businessNote: "Brewing & distribution of alcoholic beverages",
+    nonCompliantRevenuePct: 89.0,
+    debtToMarketCapPct: 62.0,
+    interestDepositsToMarketCapPct: 6.4,
   },
 ];
