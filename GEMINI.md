@@ -1,0 +1,5 @@
+- Project: Global Halal Stock Screener (Next.js App Router, TypeScript, Tailwind CSS).
+- Learning Mode: I am learning to code from scratch. Build in tiny, clear steps (1 small feature per request).
+- Code Clarity: Add brief, clear inline comments explaining what key lines do. Keep components small and easy to read.
+- Token Discipline: Only inspect/edit files explicitly needed. Keep chat responses concise (short bullet points: what files changed & how to test). Never install extra packages without asking first.
+- Shariah Screening Baseline: Non-compliant revenue < 5%, Interest-bearing debt / Market Cap < 30%, Interest-bearing deposits / Market Cap < 30%.

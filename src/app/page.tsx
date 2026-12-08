@@ -1,69 +1,86 @@
-import Image from "next/image";
+// Define the TypeScript shape for a single stock item
+type Stock = {
+  ticker: string;
+  name: string;
+  sector: string;
+  status: "Halal";
+};
 
-export default function Home() {
+// Hardcoded sample stocks for Stage 1 (we will add real data later)
+const SAMPLE_STOCKS: Stock[] = [
+  {
+    ticker: "AAPL",
+    name: "Apple Inc.",
+    sector: "Technology",
+    status: "Halal",
+  },
+  {
+    ticker: "NVDA",
+    name: "NVIDIA Corporation",
+    sector: "Semiconductors",
+    status: "Halal",
+  },
+  {
+    ticker: "TSLA",
+    name: "Tesla, Inc.",
+    sector: "Automotive & Energy",
+    status: "Halal",
+  },
+];
+
+// Default export: Next.js renders this component for the home page ("/")
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    // Full-height dark slate background (bg-slate-950) with light text (text-slate-100)
+    // px-6 py-12 adds horizontal and vertical padding around the page
+    <main className="min-h-screen bg-slate-950 text-slate-100 px-6 py-12 font-sans">
+      {/* Centered container with a max width of 5xl so content stays readable on wide screens */}
+      <div className="mx-auto max-w-5xl">
+        {/* Page Header: title and short subtitle */}
+        <header className="mb-10 border-b border-slate-800 pb-6">
+          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Global Halal Stock Screener
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-2 text-sm text-slate-400 sm:text-base">
+            Simple Shariah compliance screening for global equities.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        </header>
+
+        {/* Responsive Grid: 1 column on mobile, 2 on tablets (sm:), 3 on desktop (md:) */}
+        <section
+          aria-label="Sample Halal Stocks"
+          className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3"
+        >
+          {/* Loop over SAMPLE_STOCKS and render one card per stock */}
+          {SAMPLE_STOCKS.map((stock) => (
+            // key={stock.ticker} helps React track each card in the list
+            <article
+              key={stock.ticker}
+              className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 transition hover:border-emerald-500/50"
+            >
+              {/* Top row: ticker symbol on the left, green Halal badge on the right */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xl font-semibold text-white">
+                  {stock.ticker}
+                </span>
+
+                {/* Emerald pill badge indicating Shariah compliance */}
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+                  {stock.status}
+                </span>
+              </div>
+
+              {/* Company name */}
+              <h2 className="mt-4 text-base font-medium text-slate-200">
+                {stock.name}
+              </h2>
+
+              {/* Sector label */}
+              <p className="mt-1 text-sm text-slate-400">{stock.sector}</p>
+            </article>
+          ))}
+        </section>
+      </div>
+    </main>
   );
 }
