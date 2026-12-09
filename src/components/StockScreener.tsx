@@ -115,7 +115,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               Live Global Ticker Lookup
             </h2>
             <p className="text-xs text-slate-400">
-              Screen any public company live via Financial Modeling Prep.
+              Screen any public company live via Yahoo Finance (Global Markets).
             </p>
           </div>
 

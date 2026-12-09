@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import YahooFinance from "yahoo-finance2";
 import type { Stock } from "@/data/stocks";
 import { screenStock } from "@/lib/shariah";
 
-// Keywords used to flag sectors/industries that are not Shariah-compliant
+// Instantiate the Yahoo Finance client once on the server
+const yahooFinance = new YahooFinance();
+
+// Keywords used to flag sectors, industries, or business summaries that are not Shariah-compliant
 const NON_HALAL_KEYWORDS = [
   "bank",
+  "banking",
   "financial",
   "alcohol",
   "brewer",
@@ -13,32 +18,19 @@ const NON_HALAL_KEYWORDS = [
   "tobacco",
   "gambl",
   "casino",
-  "adult",
+  "adult entertainment",
   "pork",
   "weapon",
   "defense",
 ];
 
-// Minimal TypeScript shapes for the Financial Modeling Prep (FMP) API responses
-interface FmpProfile {
-  symbol?: string;
-  companyName?: string;
-  sector?: string;
-  industry?: string;
-  country?: string;
-  exchange?: string;
-  marketCap?: number;
-  mktCap?: number;
-}
-
-interface FmpBalanceSheet {
-  totalDebt?: number;
-  cashAndShortTermInvestments?: number;
-}
-
-// Helper: returns false if the company's sector or industry matches a non-halal keyword
-function isCoreBusinessHalal(sector: string, industry: string): boolean {
-  const combined = `${sector} ${industry}`.toLowerCase();
+// Helper: returns false if the company's sector, industry, or summary matches a non-halal keyword
+function isCoreBusinessHalal(
+  sector: string,
+  industry: string,
+  summary: string
+): boolean {
+  const combined = `${sector} ${industry} ${summary}`.toLowerCase();
   return !NON_HALAL_KEYWORDS.some((keyword) => combined.includes(keyword));
 }
 
@@ -63,88 +55,57 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // 2. process.env reads secret environment variables from .env.local on the server.
-  // Because this file runs only on the server, the API key is never exposed to the browser.
-  const apiKey = process.env.FMP_API_KEY;
-
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        error:
-          "Missing FMP_API_KEY in .env.local. Add a free Financial Modeling Prep API key to screen live global tickers.",
-      },
-      { status: 400 }
-    );
-  }
-
   try {
-    const encodedTicker = encodeURIComponent(ticker);
-    const encodedKey = encodeURIComponent(apiKey);
+    // 2. Fetch company profile, market cap, and financial data from Yahoo Finance
+    const summary = await yahooFinance.quoteSummary(ticker, {
+      modules: ["assetProfile", "summaryDetail", "financialData", "price"],
+    });
 
-    // 3. Fetch company profile and latest balance sheet in parallel
-    const [profileRes, balanceRes] = await Promise.all([
-      fetch(
-        `https://financialmodelingprep.com/stable/profile?symbol=${encodedTicker}&apikey=${encodedKey}`,
-        { cache: "no-store" }
-      ),
-      fetch(
-        `https://financialmodelingprep.com/stable/balance-sheet-statement?symbol=${encodedTicker}&limit=1&apikey=${encodedKey}`,
-        { cache: "no-store" }
-      ),
-    ]);
+    const profile = summary.assetProfile;
+    const detail = summary.summaryDetail;
+    const financial = summary.financialData;
+    const price = summary.price;
 
-    if (!profileRes.ok) {
-      return NextResponse.json(
-        { error: `Failed to fetch company profile for "${ticker}" (HTTP ${profileRes.status}).` },
-        { status: 502 }
-      );
-    }
-
-    const profileData: FmpProfile[] = await profileRes.json();
-    const profile = Array.isArray(profileData) ? profileData[0] : undefined;
-
-    if (!profile) {
+    if (!profile && !detail && !financial) {
       return NextResponse.json(
         { error: `Ticker "${ticker}" was not found. Check the symbol and try again.` },
         { status: 404 }
       );
     }
 
-    // Balance sheet is optional fallback (ratios default to 0 if unavailable)
-    let balanceSheet: FmpBalanceSheet | undefined;
-    if (balanceRes.ok) {
-      const balanceData: FmpBalanceSheet[] = await balanceRes.json();
-      balanceSheet = Array.isArray(balanceData) ? balanceData[0] : undefined;
-    }
-
-    // 4. Map FMP data into our Stock shape
-    const sector = profile.sector || "Unknown";
-    const industry = profile.industry || "";
-    const marketCap = Number(profile.marketCap ?? profile.mktCap ?? 0);
-    const coreBusinessHalal = isCoreBusinessHalal(sector, industry);
+    // 3. Map Yahoo Finance fields into our Stock shape
+    const sector = profile?.sector || "Unknown";
+    const industry = profile?.industry || "";
+    const businessSummary = profile?.longBusinessSummary || "";
+    const marketCap = Number(detail?.marketCap ?? price?.marketCap ?? 0);
+    const coreBusinessHalal = isCoreBusinessHalal(sector, industry, businessSummary);
 
     const stock: Stock = {
-      ticker: profile.symbol || ticker,
-      name: profile.companyName || ticker,
+      ticker: price?.symbol || ticker,
+      name: price?.longName || price?.shortName || ticker,
       sector,
-      market: profile.country || profile.exchange || "Global",
+      market: profile?.country || price?.exchangeName || "Global",
       coreBusinessHalal,
       businessNote: `${industry || sector}. Note: segment revenue requires manual 10-K verification.`,
       nonCompliantRevenuePct: 0,
-      debtToMarketCapPct: toMarketCapPct(balanceSheet?.totalDebt, marketCap),
-      interestDepositsToMarketCapPct: toMarketCapPct(
-        balanceSheet?.cashAndShortTermInvestments,
-        marketCap
-      ),
+      debtToMarketCapPct: toMarketCapPct(financial?.totalDebt, marketCap),
+      interestDepositsToMarketCapPct: toMarketCapPct(financial?.totalCash, marketCap),
     };
 
-    // 5. Run our Shariah screening engine and return both the stock and its result
+    // 4. Run our Shariah screening engine and return both the stock and its result
     const result = screenStock(stock);
     return NextResponse.json({ stock, result });
-  } catch {
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const isNotFound = message.toLowerCase().includes("not found");
+
     return NextResponse.json(
-      { error: "Unable to reach Financial Modeling Prep right now. Please try again shortly." },
-      { status: 502 }
+      {
+        error: isNotFound
+          ? `Ticker "${ticker}" was not found. Check the symbol and try again.`
+          : `Unable to fetch data for "${ticker}" from Yahoo Finance right now. Please try again shortly.`,
+      },
+      { status: isNotFound ? 404 : 502 }
     );
   }
 }
