@@ -16,11 +16,22 @@ import PurificationCalculator from "./PurificationCalculator";
 import FinancialHealthSection from "./FinancialHealthSection";
 import CompareModal from "./CompareModal";
 import MethodologyFooter from "./MethodologyFooter";
+import PortfolioScanner, {
+  estimateAnnualDividends,
+  PORTFOLIO_STORAGE_KEY,
+  type PortfolioHolding,
+} from "./PortfolioScanner";
 
 // Allowed values for the status filter buttons
-type StatusFilter = "All" | "Halal" | "Not Halal" | "Watchlist";
+type StatusFilter = "All" | "Halal" | "Not Halal" | "Watchlist" | "Portfolio";
 
-const FILTER_OPTIONS: StatusFilter[] = ["All", "Halal", "Not Halal", "Watchlist"];
+const FILTER_OPTIONS: StatusFilter[] = [
+  "All",
+  "Halal",
+  "Not Halal",
+  "Watchlist",
+  "Portfolio",
+];
 
 // Keys used to persist user preferences in browser localStorage
 const WATCHLIST_STORAGE_KEY = "halal-screener-watchlist";
@@ -33,6 +44,11 @@ interface StockScreenerProps {
 export default function StockScreener({ stocks }: StockScreenerProps) {
   // Persisted watchlist of bookmarked stocks (starts empty to match SSR HTML)
   const [savedWatchlist, setSavedWatchlist] = useState<Stock[]>([]);
+  // Persisted portfolio holdings (starts empty to match SSR HTML)
+  const [portfolioHoldings, setPortfolioHoldings] = useState<PortfolioHolding[]>([]);
+  // Inline quick-add state inside the Stock Detail Modal
+  const [showQuickAddPortfolio, setShowQuickAddPortfolio] = useState(false);
+  const [quickAddAmount, setQuickAddAmount] = useState("");
   // Active UI language (defaults to English for hydration-safe SSR)
   const [locale, setLocale] = useState<Locale>("en");
   // Tracks whether we have loaded saved data from localStorage on the client
@@ -77,6 +93,13 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
       if (savedLocale === "en" || savedLocale === "th" || savedLocale === "ar") {
         setLocale(savedLocale);
       }
+      const rawPortfolio = window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+      if (rawPortfolio) {
+        const parsedPortfolio = JSON.parse(rawPortfolio);
+        if (Array.isArray(parsedPortfolio)) {
+          setPortfolioHoldings(parsedPortfolio as PortfolioHolding[]);
+        }
+      }
     } catch {
       // Ignore malformed storage data
     } finally {
@@ -96,6 +119,19 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
       // Ignore storage quota or private-mode errors
     }
   }, [savedWatchlist, isHydrated]);
+
+  // Sync portfolio changes back to localStorage only after initial hydration
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      window.localStorage.setItem(
+        PORTFOLIO_STORAGE_KEY,
+        JSON.stringify(portfolioHoldings)
+      );
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+  }, [portfolioHoldings, isHydrated]);
 
   // Sync document direction (RTL for Arabic, LTR otherwise), lang, and localStorage
   useEffect(() => {
@@ -278,6 +314,67 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     });
   }
 
+  // Checks if a ticker is already in the user's portfolio
+  function isInPortfolio(ticker: string) {
+    return portfolioHoldings.some(
+      (item) => item.stock.ticker.toUpperCase() === ticker.toUpperCase()
+    );
+  }
+
+  // Adds a new holding or replaces an existing holding with the same ticker
+  function handleAddHolding(newHolding: PortfolioHolding) {
+    setPortfolioHoldings((prev) => {
+      const filtered = prev.filter(
+        (item) =>
+          item.stock.ticker.toUpperCase() !== newHolding.stock.ticker.toUpperCase()
+      );
+      return [newHolding, ...filtered];
+    });
+  }
+
+  // Updates amount, dividends, or custom purification % for an existing holding
+  function handleUpdateHolding(
+    ticker: string,
+    updates: {
+      amount: number;
+      annualDividends?: number;
+      customNonCompliantPct?: number;
+    }
+  ) {
+    setPortfolioHoldings((prev) =>
+      prev.map((item) =>
+        item.stock.ticker.toUpperCase() === ticker.toUpperCase()
+          ? { ...item, ...updates }
+          : item
+      )
+    );
+  }
+
+  // Removes a holding from the portfolio by ticker
+  function handleRemoveHolding(ticker: string) {
+    setPortfolioHoldings((prev) =>
+      prev.filter(
+        (item) => item.stock.ticker.toUpperCase() !== ticker.toUpperCase()
+      )
+    );
+  }
+
+  // Handles the compact "+ Portfolio" quick-add form inside the Stock Detail Modal
+  function handleQuickAddPortfolio(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!selectedStock) return;
+    const parsedAmount = Number(quickAddAmount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) return;
+
+    handleAddHolding({
+      stock: selectedStock,
+      amount: parsedAmount,
+      annualDividends: estimateAnnualDividends(selectedStock, parsedAmount),
+    });
+    setQuickAddAmount("");
+    setShowQuickAddPortfolio(false);
+  }
+
   // Combine saved live stocks with built-in sample stocks (deduplicated by ticker)
   const combinedStocks: Stock[] = [
     ...savedWatchlist.filter(
@@ -325,6 +422,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     : false;
   const isSelectedInCompare = selectedStock
     ? isInCompare(selectedStock.ticker)
+    : false;
+  const isSelectedInPortfolio = selectedStock
+    ? isInPortfolio(selectedStock.ticker)
     : false;
 
   return (
@@ -568,7 +668,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                   ? t.filterHalal
                   : option === "Not Halal"
                     ? t.filterNotHalal
-                    : `${t.filterWatchlist} (${savedWatchlist.length})`;
+                    : option === "Watchlist"
+                      ? `${t.filterWatchlist} (${savedWatchlist.length})`
+                      : `${t.filterPortfolio} (${portfolioHoldings.length})`;
 
             return (
               <button
@@ -588,15 +690,32 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         </div>
       </div>
 
-      {/* Count of matching stocks */}
-      <p className="mb-4 text-sm text-slate-400">
-        {t.showingPrefix}{" "}
-        <span className="font-medium text-slate-200">{filteredStocks.length}</span>{" "}
-        {t.showingOf} {combinedStocks.length} {t.showingSuffix}
-      </p>
+      {/* Show Portfolio Scanner when Portfolio tab is active, otherwise show Screener grid */}
+      {statusFilter === "Portfolio" ? (
+        <PortfolioScanner
+          holdings={portfolioHoldings}
+          availableStocks={combinedStocks}
+          standard={shariahStandard}
+          locale={locale}
+          onAddHolding={handleAddHolding}
+          onUpdateHolding={handleUpdateHolding}
+          onRemoveHolding={handleRemoveHolding}
+          onSelectStock={(stock) => {
+            setShowQuickAddPortfolio(false);
+            setSelectedStock(stock);
+          }}
+        />
+      ) : (
+        <>
+          {/* Count of matching stocks */}
+          <p className="mb-4 text-sm text-slate-400">
+            {t.showingPrefix}{" "}
+            <span className="font-medium text-slate-200">{filteredStocks.length}</span>{" "}
+            {t.showingOf} {combinedStocks.length} {t.showingSuffix}
+          </p>
 
-      {/* Empty state if no stocks match, otherwise render the responsive grid */}
-      {filteredStocks.length === 0 ? (
+          {/* Empty state if no stocks match, otherwise render the responsive grid */}
+          {filteredStocks.length === 0 ? (
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 px-6 py-12 text-center">
           <p className="text-base font-medium text-slate-200">
             {statusFilter === "Watchlist" && savedWatchlist.length === 0
@@ -719,6 +838,8 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
             );
           })}
         </section>
+      )}
+        </>
       )}
 
       {/* Detail Breakdown Modal: shown only when a stock card is clicked */}
@@ -913,8 +1034,57 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               locale={locale}
             />
 
-            {/* Compare + Watchlist action buttons inside the modal */}
+            {/* Compact inline "+ Portfolio" quick-add form inside the modal */}
+            {showQuickAddPortfolio && (
+              <form
+                onSubmit={handleQuickAddPortfolio}
+                className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3"
+              >
+                <input
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  value={quickAddAmount}
+                  onChange={(e) => setQuickAddAmount(e.target.value)}
+                  placeholder={t.portfolioQuickAddPlaceholder}
+                  dir="ltr"
+                  autoFocus
+                  className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-emerald-500/60"
+                />
+                <button
+                  type="submit"
+                  disabled={!quickAddAmount || Number(quickAddAmount) <= 0}
+                  className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {t.portfolioQuickAddConfirm}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowQuickAddPortfolio(false);
+                    setQuickAddAmount("");
+                  }}
+                  className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-300 transition hover:text-white"
+                >
+                  {t.portfolioQuickAddCancel}
+                </button>
+              </form>
+            )}
+
+            {/* Portfolio + Compare + Watchlist action buttons inside the modal */}
             <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-800 pt-4">
+              <button
+                type="button"
+                onClick={() => setShowQuickAddPortfolio((prev) => !prev)}
+                className={`rounded-lg border px-4 py-2 text-xs font-semibold transition ${
+                  isSelectedInPortfolio
+                    ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
+                    : "border-slate-700 bg-slate-950/60 text-slate-200 hover:border-emerald-500/40 hover:text-emerald-300"
+                }`}
+              >
+                {isSelectedInPortfolio ? t.inPortfolio : t.addToPortfolio}
+              </button>
+
               <button
                 type="button"
                 disabled={!isSelectedInCompare && compareStocks.length >= 2}
