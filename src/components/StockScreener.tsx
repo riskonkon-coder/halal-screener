@@ -2,8 +2,9 @@
 // interactive features like React state (useState) and onClick/onChange events.
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Stock } from "@/data/stocks";
+import type { SearchSuggestion } from "@/app/api/search/route";
 import {
   MAX_DEBT_RATIO,
   MAX_DEPOSIT_RATIO,
@@ -36,10 +37,13 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [selectedStock, setSelectedStock] = useState<Stock | null>(null);
 
-  // State for the Live Global Ticker Lookup bar
+  // State for the Live Global Ticker Lookup bar & autocomplete dropdown
   const [liveTicker, setLiveTicker] = useState("");
   const [isScreening, setIsScreening] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [copiedTicker, setCopiedTicker] = useState<string | null>(null);
 
   // Load saved watchlist from localStorage once the component mounts in the browser
   useEffect(() => {
@@ -71,14 +75,14 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     }
   }, [savedWatchlist, isHydrated]);
 
-  // Calls our Next.js backend API route (/api/screen?ticker=...) to fetch & screen a live stock
-  async function handleLiveLookup(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const symbol = liveTicker.trim().toUpperCase();
+  // Reusable helper: calls /api/screen?ticker=... and opens the modal on success
+  const screenLiveTicker = useCallback(async (rawSymbol: string) => {
+    const symbol = rawSymbol.trim().toUpperCase();
     if (!symbol) return;
 
     setIsScreening(true);
     setLookupError(null);
+    setShowSuggestions(false);
 
     try {
       const response = await fetch(`/api/screen?ticker=${encodeURIComponent(symbol)}`);
@@ -92,10 +96,70 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
       // Open the existing detail modal with the live-screened stock
       setSelectedStock(data.stock as Stock);
       setLiveTicker("");
+      setSuggestions([]);
     } catch {
       setLookupError("Network error while contacting /api/screen. Please try again.");
     } finally {
       setIsScreening(false);
+    }
+  }, []);
+
+  // On initial mount, auto-screen if a ?ticker=... query param is present in the URL
+  useEffect(() => {
+    const tickerParam = new URLSearchParams(window.location.search).get("ticker");
+    if (tickerParam && tickerParam.trim()) {
+      void screenLiveTicker(tickerParam);
+    }
+  }, [screenLiveTicker]);
+
+  // Debounced autocomplete: fetches company suggestions 300ms after the user stops typing
+  useEffect(() => {
+    const query = liveTicker.trim();
+    if (query.length < 2) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const items = Array.isArray(data.results) ? (data.results as SearchSuggestion[]) : [];
+        setSuggestions(items);
+        setShowSuggestions(items.length > 0);
+      } catch {
+        // Ignore aborted or failed autocomplete requests
+      }
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [liveTicker]);
+
+  // Handles form submission for the Live Global Ticker Lookup bar
+  async function handleLiveLookup(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    await screenLiveTicker(liveTicker);
+  }
+
+  // Copies a shareable ?ticker=... link to the clipboard and shows a brief confirmation
+  async function handleCopyShareLink(ticker: string) {
+    const shareUrl = `${window.location.origin}/?ticker=${encodeURIComponent(ticker)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedTicker(ticker);
+      window.setTimeout(() => {
+        setCopiedTicker((current) => (current === ticker ? null : current));
+      }, 2000);
+    } catch {
+      // Ignore clipboard permission errors
     }
   }
 
@@ -180,14 +244,62 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
           </div>
 
           <form onSubmit={handleLiveLookup} className="flex w-full gap-2 sm:w-auto">
-            <input
-              type="text"
-              value={liveTicker}
-              onChange={(e) => setLiveTicker(e.target.value)}
-              placeholder="e.g., GOOGL, META, ORCL"
-              aria-label="Live global ticker symbol"
-              className="w-full rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2 font-mono text-sm uppercase text-slate-100 placeholder-slate-500 outline-none transition focus:border-emerald-500/60 sm:w-52"
-            />
+            {/* Wrapper is relative so the autocomplete dropdown anchors directly beneath the input */}
+            <div className="relative w-full sm:w-64">
+              <input
+                type="text"
+                value={liveTicker}
+                onChange={(e) => setLiveTicker(e.target.value)}
+                onFocus={() => {
+                  if (suggestions.length > 0) setShowSuggestions(true);
+                }}
+                onBlur={() => setShowSuggestions(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setShowSuggestions(false);
+                }}
+                placeholder="Ticker or company (e.g., Apple)"
+                aria-label="Live global ticker or company name"
+                autoComplete="off"
+                className="w-full rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-emerald-500/60"
+              />
+
+              {/* Autocomplete suggestions dropdown */}
+              {showSuggestions && suggestions.length > 0 && (
+                <ul
+                  role="listbox"
+                  aria-label="Company suggestions"
+                  className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-2xl"
+                >
+                  {suggestions.map((item) => (
+                    <li key={`${item.symbol}-${item.exchange}`}>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => {
+                          // Prevent input blur from hiding the dropdown before selection runs
+                          e.preventDefault();
+                          setLiveTicker(item.symbol);
+                          setShowSuggestions(false);
+                          void screenLiveTicker(item.symbol);
+                        }}
+                        className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition hover:bg-slate-900"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-mono text-xs font-semibold text-emerald-400">
+                            {item.symbol}
+                          </div>
+                          <div className="truncate text-xs text-slate-300">{item.name}</div>
+                        </div>
+                        {item.exchange && (
+                          <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
+                            {item.exchange}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <button
               type="submit"
               disabled={isScreening || liveTicker.trim() === ""}
@@ -369,10 +481,10 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
             onClick={(e) => e.stopPropagation()}
             className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
           >
-            {/* Modal header: company info, overall badge, and close button */}
+            {/* Modal header: company info, live price, share button, and close button */}
             <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
               <div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <h2 id="modal-title" className="font-mono text-2xl font-bold text-white">
                     {selectedStock.ticker}
                   </h2>
@@ -390,16 +502,49 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 <p className="text-xs text-slate-400">
                   {selectedStock.sector} · {selectedStock.market}
                 </p>
+
+                {/* Live price & daily % change badge (shown when fetched from Yahoo Finance) */}
+                {selectedStock.price !== undefined && (
+                  <div className="mt-2.5 flex items-center gap-2">
+                    <span className="font-mono text-sm font-semibold text-slate-100">
+                      {selectedStock.currency ? `${selectedStock.currency} ` : ""}
+                      {selectedStock.price.toFixed(2)}
+                    </span>
+                    {selectedStock.changePct !== undefined && (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 font-mono text-[11px] font-medium ${
+                          selectedStock.changePct >= 0
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                            : "border-rose-500/30 bg-rose-500/10 text-rose-400"
+                        }`}
+                      >
+                        {selectedStock.changePct >= 0 ? "+" : ""}
+                        {selectedStock.changePct.toFixed(2)}%
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedStock(null)}
-                aria-label="Close modal"
-                className="rounded-lg border border-slate-800 px-2.5 py-1 text-sm text-slate-400 transition hover:border-slate-700 hover:text-white"
-              >
-                ✕
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                {/* Copy shareable ?ticker=... link */}
+                <button
+                  type="button"
+                  onClick={() => void handleCopyShareLink(selectedStock.ticker)}
+                  className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
+                >
+                  {copiedTicker === selectedStock.ticker ? "Copied!" : "Share"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedStock(null)}
+                  aria-label="Close modal"
+                  className="rounded-lg border border-slate-800 px-2.5 py-1 text-sm text-slate-400 transition hover:border-slate-700 hover:text-white"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             {/* 4 Shariah Screening Checks */}

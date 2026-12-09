@@ -121,6 +121,22 @@ export async function GET(request: NextRequest) {
       ? `${industry || sector}. Note: segment revenue requires manual 10-K verification.`
       : `${coreBusiness.reason}. Note: segment revenue requires manual 10-K verification.`;
 
+    // Compute live market price and daily % change when available
+    const marketPrice =
+      typeof price?.regularMarketPrice === "number" &&
+      Number.isFinite(price.regularMarketPrice)
+        ? price.regularMarketPrice
+        : undefined;
+    const prevClose =
+      typeof price?.regularMarketPreviousClose === "number" &&
+      Number.isFinite(price.regularMarketPreviousClose)
+        ? price.regularMarketPreviousClose
+        : undefined;
+    const changePct =
+      marketPrice !== undefined && prevClose !== undefined && prevClose > 0
+        ? Number((((marketPrice - prevClose) / prevClose) * 100).toFixed(2))
+        : undefined;
+
     const stock: Stock = {
       ticker: price?.symbol || ticker,
       name: price?.longName || price?.shortName || ticker,
@@ -131,6 +147,9 @@ export async function GET(request: NextRequest) {
       nonCompliantRevenuePct: 0,
       debtToMarketCapPct: toMarketCapPct(totalDebtInMarketCurrency, marketCap),
       interestDepositsToMarketCapPct: toMarketCapPct(totalCashInMarketCurrency, marketCap),
+      price: marketPrice,
+      currency: marketCurrency,
+      changePct,
     };
 
     // 5. Run our Shariah screening engine and return both the stock and its result

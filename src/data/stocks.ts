@@ -9,6 +9,9 @@ export interface Stock {
   nonCompliantRevenuePct: number; // % of revenue from non-compliant sources (0-100)
   debtToMarketCapPct: number; // interest-bearing debt / market cap % (0-100)
   interestDepositsToMarketCapPct: number; // interest-bearing deposits / market cap % (0-100)
+  price?: number; // live market price when fetched from Yahoo Finance
+  currency?: string; // currency code for the live price (e.g., "USD", "SAR")
+  changePct?: number; // daily percentage change vs. previous close
 }
 
 // Sample global stocks for Stage 3 (status is now calculated automatically by screenStock)
