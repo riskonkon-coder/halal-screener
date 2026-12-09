@@ -6,12 +6,14 @@ import { useCallback, useEffect, useState } from "react";
 import type { Stock } from "@/data/stocks";
 import type { SearchSuggestion } from "@/app/api/search/route";
 import {
-  MAX_DEBT_RATIO,
-  MAX_DEPOSIT_RATIO,
-  MAX_NON_COMPLIANT_REVENUE,
+  formatLimitLabel,
   screenStock,
+  SHARIAH_STANDARD_LIST,
+  SHARIAH_STANDARDS,
+  type ShariahStandard,
 } from "@/lib/shariah";
 import PurificationCalculator from "./PurificationCalculator";
+import CompareModal from "./CompareModal";
 
 // Allowed values for the status filter buttons
 type StatusFilter = "All" | "Halal" | "Not Halal" | "Watchlist";
@@ -35,7 +37,13 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   // the UI whenever the user types, filters, or clicks a stock card.
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
+  const [shariahStandard, setShariahStandard] =
+    useState<ShariahStandard>("AAOIFI");
   const [selectedStock, setSelectedStock] = useState<Stock | null>(null);
+
+  // State for Side-by-Side Comparison mode (max 2 stocks)
+  const [compareStocks, setCompareStocks] = useState<Stock[]>([]);
+  const [showCompareModal, setShowCompareModal] = useState(false);
 
   // State for the Live Global Ticker Lookup bar & autocomplete dropdown
   const [liveTicker, setLiveTicker] = useState("");
@@ -222,6 +230,30 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     });
   }
 
+  // Helper to check if a ticker is currently selected for comparison
+  function isInCompare(ticker: string) {
+    return compareStocks.some(
+      (item) => item.ticker.toUpperCase() === ticker.toUpperCase()
+    );
+  }
+
+  // Toggles a stock in or out of the 2-stock comparison tray
+  function handleToggleCompare(stockToToggle: Stock) {
+    setCompareStocks((prev) => {
+      const exists = prev.some(
+        (item) => item.ticker.toUpperCase() === stockToToggle.ticker.toUpperCase()
+      );
+      if (exists) {
+        return prev.filter(
+          (item) => item.ticker.toUpperCase() !== stockToToggle.ticker.toUpperCase()
+        );
+      }
+      // Cap selection at 2 stocks
+      if (prev.length >= 2) return prev;
+      return [...prev, stockToToggle];
+    });
+  }
+
   // Combine saved live stocks with built-in sample stocks (deduplicated by ticker)
   const combinedStocks: Stock[] = [
     ...savedWatchlist.filter(
@@ -236,7 +268,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   // Pair each stock with its dynamically computed Shariah screening result
   const screenedStocks = combinedStocks.map((stock) => ({
     stock,
-    result: screenStock(stock),
+    result: screenStock(stock, shariahStandard),
   }));
 
   // .filter() creates a new array containing only the stocks that pass both
@@ -261,13 +293,18 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   });
 
   // Compute screening details for the currently selected stock (if modal is open)
-  const selectedResult = selectedStock ? screenStock(selectedStock) : null;
+  const selectedResult = selectedStock
+    ? screenStock(selectedStock, shariahStandard)
+    : null;
   const isSelectedInWatchlist = selectedStock
     ? isInWatchlist(selectedStock.ticker)
     : false;
+  const isSelectedInCompare = selectedStock
+    ? isInCompare(selectedStock.ticker)
+    : false;
 
   return (
-    <div>
+    <div className={compareStocks.length > 0 ? "pb-24" : ""}>
       {/* Live Global Ticker Lookup bar */}
       <div className="mb-6 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -400,6 +437,46 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         )}
       </div>
 
+      {/* Shariah Standard Switcher (AAOIFI / DJIM / Strict) */}
+      <div className="mb-6 flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+            Shariah Standard
+          </span>
+          <p className="text-xs text-slate-400">
+            Switch thresholds to re-evaluate all stocks instantaneously.
+          </p>
+        </div>
+
+        {/* Segmented switcher bar */}
+        <div
+          role="group"
+          aria-label="Select Shariah screening standard"
+          className="inline-flex flex-wrap rounded-lg border border-slate-800 bg-slate-950/80 p-1"
+        >
+          {SHARIAH_STANDARD_LIST.map((standardId) => {
+            const config = SHARIAH_STANDARDS[standardId];
+            const isActive = shariahStandard === standardId;
+
+            return (
+              <button
+                key={standardId}
+                type="button"
+                onClick={() => setShariahStandard(standardId)}
+                aria-pressed={isActive}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  isActive
+                    ? "bg-emerald-500/20 text-emerald-300 shadow-sm ring-1 ring-emerald-500/40"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {config.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Search input and status filter buttons */}
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         {/* Real-time search input */}
@@ -471,6 +548,8 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
           {filteredStocks.map(({ stock, result }) => {
             const isHalal = result.status === "Halal";
             const isSaved = isInWatchlist(stock.ticker);
+            const isCompared = isInCompare(stock.ticker);
+            const compareLimitReached = !isCompared && compareStocks.length >= 2;
 
             return (
               <div
@@ -533,12 +612,37 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                   {stock.name}
                 </h2>
 
-                {/* Sector and market region */}
-                <div className="mt-2 flex items-center justify-between text-sm text-slate-400">
-                  <span>{stock.sector}</span>
-                  <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-                    {stock.market}
-                  </span>
+                {/* Sector, market region, and Compare toggle */}
+                <div className="mt-2 flex items-center justify-between gap-2 text-sm text-slate-400">
+                  <span className="truncate">{stock.sector}</span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                      {stock.market}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={compareLimitReached}
+                      onClick={(e) => {
+                        e.stopPropagation(); // Don't open the detail modal
+                        handleToggleCompare(stock);
+                      }}
+                      aria-pressed={isCompared}
+                      title={
+                        compareLimitReached
+                          ? "Maximum 2 stocks selected for comparison"
+                          : isCompared
+                            ? `Remove ${stock.ticker} from comparison`
+                            : `Add ${stock.ticker} to comparison`
+                      }
+                      className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                        isCompared
+                          ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-300"
+                          : "border-slate-700 bg-slate-950/60 text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
+                      }`}
+                    >
+                      {isCompared ? "✓ Compare" : "Compare"}
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -654,19 +758,19 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 {
                   label: "2. Non-Compliant Revenue",
                   value: selectedStock.nonCompliantRevenuePct,
-                  limit: MAX_NON_COMPLIANT_REVENUE,
+                  limit: selectedResult.thresholds.maxNonCompliantRevenue,
                   passed: selectedResult.checks.nonCompliantRevenue,
                 },
                 {
                   label: "3. Interest-Bearing Debt / Market Cap",
                   value: selectedStock.debtToMarketCapPct,
-                  limit: MAX_DEBT_RATIO,
+                  limit: selectedResult.thresholds.maxDebtRatio,
                   passed: selectedResult.checks.debtRatio,
                 },
                 {
                   label: "4. Interest-Bearing Deposits / Market Cap",
                   value: selectedStock.interestDepositsToMarketCapPct,
-                  limit: MAX_DEPOSIT_RATIO,
+                  limit: selectedResult.thresholds.maxDepositRatio,
                   passed: selectedResult.checks.depositRatio,
                 },
               ].map((check) => (
@@ -688,7 +792,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                   {/* Numeric value vs. allowed threshold */}
                   <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400">
                     <span>Current: {check.value.toFixed(1)}%</span>
-                    <span>Limit: &lt; {check.limit}%</span>
+                    <span>Limit: {formatLimitLabel(check.limit)}</span>
                   </div>
 
                   {/* Visual percentage bar (capped at 100% width) */}
@@ -710,8 +814,21 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               defaultNonCompliantPct={selectedStock.nonCompliantRevenuePct}
             />
 
-            {/* Watchlist save/remove toggle button inside the modal */}
-            <div className="mt-5 flex justify-end border-t border-slate-800 pt-4">
+            {/* Compare + Watchlist action buttons inside the modal */}
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-800 pt-4">
+              <button
+                type="button"
+                disabled={!isSelectedInCompare && compareStocks.length >= 2}
+                onClick={() => handleToggleCompare(selectedStock)}
+                className={`rounded-lg border px-4 py-2 text-xs font-semibold transition ${
+                  isSelectedInCompare
+                    ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
+                    : "border-slate-700 bg-slate-950/60 text-slate-200 hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
+                }`}
+              >
+                {isSelectedInCompare ? "✓ Added to Compare" : "+ Compare"}
+              </button>
+
               <button
                 type="button"
                 onClick={() => handleToggleWatchlist(selectedStock)}
@@ -728,6 +845,54 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Floating bottom comparison bar (shown when 1 or 2 stocks are selected) */}
+      {compareStocks.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-2xl border border-slate-700/80 bg-slate-950/95 px-4 py-3 shadow-2xl backdrop-blur-md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs sm:text-sm">
+              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
+                Compare
+              </span>
+              <span className="font-mono font-semibold text-white">
+                {compareStocks.length === 2
+                  ? `${compareStocks[0].ticker} vs ${compareStocks[1].ticker}`
+                  : `${compareStocks[0].ticker} · Select 1 more`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCompareStocks([]);
+                  setShowCompareModal(false);
+                }}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                disabled={compareStocks.length < 2}
+                onClick={() => setShowCompareModal(true)}
+                className="rounded-lg border border-emerald-500/50 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Compare Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Side-by-Side Comparison Modal */}
+      {showCompareModal && compareStocks.length === 2 && (
+        <CompareModal
+          stocks={[compareStocks[0], compareStocks[1]]}
+          standard={shariahStandard}
+          onClose={() => setShowCompareModal(false)}
+        />
       )}
     </div>
   );
