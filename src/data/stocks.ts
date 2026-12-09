@@ -1,3 +1,22 @@
+// Annual revenue & net income point for the 3-4 year trend chart
+export interface AnnualFinancialPoint {
+  year: string;
+  revenue: number;
+  netIncome: number;
+}
+
+// Optional fundamental financial health metrics (populated by live Yahoo Finance screening)
+export interface StockFinancials {
+  marketCap?: number;
+  peRatio?: number;
+  roePct?: number; // Return on Equity %
+  profitMarginPct?: number; // Net Profit Margin %
+  revenueGrowthPct?: number;
+  dividendYieldPct?: number;
+  freeCashFlow?: number;
+  annualHistory?: AnnualFinancialPoint[]; // up to 4 most recent years (oldest -> newest)
+}
+
 // TypeScript interface: defines the exact shape every stock object must follow
 export interface Stock {
   ticker: string;
@@ -12,6 +31,7 @@ export interface Stock {
   price?: number; // live market price when fetched from Yahoo Finance
   currency?: string; // currency code for the live price (e.g., "USD", "SAR")
   changePct?: number; // daily percentage change vs. previous close
+  financials?: StockFinancials; // optional fundamental metrics & multi-year history
 }
 
 // Sample global stocks for Stage 3 (status is now calculated automatically by screenStock)

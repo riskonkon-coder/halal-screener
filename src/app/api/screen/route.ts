@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import YahooFinance from "yahoo-finance2";
-import type { Stock } from "@/data/stocks";
+import type { AnnualFinancialPoint, Stock, StockFinancials } from "@/data/stocks";
 import { screenStock } from "@/lib/shariah";
 
 // Instantiate the Yahoo Finance client once on the server
@@ -46,6 +46,14 @@ function checkCoreBusiness(
   return { halal: true };
 }
 
+// Helper: returns a finite number rounded to 2 decimals, or undefined if missing
+function toFiniteNumber(value: unknown, multiplier = 1): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return undefined;
+  }
+  return Number((value * multiplier).toFixed(2));
+}
+
 // Helper: safely divides a balance-sheet value by market cap and returns a percentage
 function toMarketCapPct(amount: number | undefined, marketCap: number): number {
   if (!amount || !Number.isFinite(amount) || marketCap <= 0) {
@@ -68,15 +76,22 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // 2. Fetch company profile, market cap, and financial data from Yahoo Finance
+    // 2. Fetch company profile, market cap, financial ratios, and annual income history
     const summary = await yahooFinance.quoteSummary(ticker, {
-      modules: ["assetProfile", "summaryDetail", "financialData", "price"],
+      modules: [
+        "assetProfile",
+        "summaryDetail",
+        "financialData",
+        "price",
+        "incomeStatementHistory",
+      ],
     });
 
     const profile = summary.assetProfile;
     const detail = summary.summaryDetail;
     const financial = summary.financialData;
     const price = summary.price;
+    const incomeHistory = summary.incomeStatementHistory?.incomeStatementHistory;
 
     if (!profile && !detail && !financial) {
       return NextResponse.json(
@@ -137,6 +152,47 @@ export async function GET(request: NextRequest) {
         ? Number((((marketPrice - prevClose) / prevClose) * 100).toFixed(2))
         : undefined;
 
+    // Extract up to 4 most recent annual income statements (sorted oldest -> newest)
+    const annualHistory: AnnualFinancialPoint[] = Array.isArray(incomeHistory)
+      ? incomeHistory
+          .map((item) => {
+            const endDate = item?.endDate ? new Date(item.endDate) : null;
+            const year =
+              endDate && !Number.isNaN(endDate.getTime())
+                ? String(endDate.getFullYear())
+                : null;
+            const revenue =
+              typeof item?.totalRevenue === "number" && Number.isFinite(item.totalRevenue)
+                ? item.totalRevenue * fxRate
+                : null;
+            const netIncome =
+              typeof item?.netIncome === "number" && Number.isFinite(item.netIncome)
+                ? item.netIncome * fxRate
+                : null;
+            if (!year || revenue === null || netIncome === null) return null;
+            return { year, revenue, netIncome };
+          })
+          .filter((entry): entry is AnnualFinancialPoint => entry !== null)
+          .sort((a, b) => Number(a.year) - Number(b.year))
+          .slice(-4)
+      : [];
+
+    // Assemble optional Financial Health metrics safely (missing fields stay undefined)
+    const financials: StockFinancials = {
+      marketCap: marketCap > 0 ? marketCap : undefined,
+      peRatio: toFiniteNumber(detail?.trailingPE),
+      roePct: toFiniteNumber(financial?.returnOnEquity, 100),
+      profitMarginPct: toFiniteNumber(financial?.profitMargins, 100),
+      revenueGrowthPct: toFiniteNumber(financial?.revenueGrowth, 100),
+      dividendYieldPct: toFiniteNumber(detail?.dividendYield, 100),
+      freeCashFlow:
+        typeof financial?.freeCashflow === "number" &&
+        Number.isFinite(financial.freeCashflow)
+          ? financial.freeCashflow * fxRate
+          : undefined,
+      annualHistory: annualHistory.length > 0 ? annualHistory : undefined,
+    };
+
     const stock: Stock = {
       ticker: price?.symbol || ticker,
       name: price?.longName || price?.shortName || ticker,
@@ -150,6 +206,7 @@ export async function GET(request: NextRequest) {
       price: marketPrice,
       currency: marketCurrency,
       changePct,
+      financials,
     };
 
     // 5. Run our Shariah screening engine and return both the stock and its result

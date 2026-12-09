@@ -13,6 +13,7 @@ import {
 } from "@/lib/shariah";
 import { LOCALE_OPTIONS, TRANSLATIONS, type Locale } from "@/lib/i18n";
 import PurificationCalculator from "./PurificationCalculator";
+import FinancialHealthSection from "./FinancialHealthSection";
 import CompareModal from "./CompareModal";
 import MethodologyFooter from "./MethodologyFooter";
 
@@ -465,7 +466,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                             <div dir="ltr" className="font-mono text-xs font-semibold text-emerald-400">
                               {item.symbol}
                             </div>
-                            <div className="truncate text-xs text-slate-300">{item.name}</div>
+                            <div dir="ltr" className="inline-block max-w-full truncate text-xs text-slate-300">
+                              {item.name}
+                            </div>
                           </div>
                           {item.exchange && (
                             <span dir="ltr" className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
@@ -673,9 +676,11 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                   </div>
                 </div>
 
-                {/* Company name */}
+                {/* Company name (dir="ltr" + inline-block prevents RTL punctuation inversion like ".Apple Inc") */}
                 <h2 className="mt-4 text-base font-medium text-slate-200">
-                  {stock.name}
+                  <span dir="ltr" className="inline-block max-w-full truncate">
+                    {stock.name}
+                  </span>
                 </h2>
 
                 {/* Sector, market region, and Compare toggle */}
@@ -749,7 +754,11 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                       : t.statusNotHalal}
                   </span>
                 </div>
-                <p className="mt-1 text-sm text-slate-300">{selectedStock.name}</p>
+                <p className="mt-1 text-sm text-slate-300">
+                  <span dir="ltr" className="inline-block">
+                    {selectedStock.name}
+                  </span>
+                </p>
                 <p className="text-xs text-slate-400">
                   {selectedStock.sector} · {selectedStock.market}
                 </p>
@@ -889,6 +898,13 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 </div>
               ))}
             </div>
+
+            {/* Financial Health Key Metrics & 3-4 Year Revenue/Net Income Trend Chart */}
+            <FinancialHealthSection
+              financials={selectedStock.financials}
+              currency={selectedStock.currency}
+              locale={locale}
+            />
 
             {/* Collapsible Dividend Purification Calculator (key resets inputs per stock) */}
             <PurificationCalculator

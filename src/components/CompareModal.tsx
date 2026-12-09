@@ -147,8 +147,10 @@ export default function CompareModal({
                   </span>
                 </div>
 
-                <p className="mt-1.5 truncate text-sm font-medium text-slate-200">
-                  {stock.name}
+                <p className="mt-1.5 text-sm font-medium text-slate-200">
+                  <span dir="ltr" className="inline-block max-w-full truncate">
+                    {stock.name}
+                  </span>
                 </p>
                 <p className="text-xs text-slate-400">
                   {stock.sector} · {stock.market}
@@ -302,6 +304,101 @@ export default function CompareModal({
             </div>
           ))}
         </div>
+        {/* Financial Health comparison (shown when either stock has live financial metrics) */}
+        {(stockA.financials || stockB.financials) && (
+          <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              {t.compareFinancialHealthTitle}
+            </div>
+
+            <div className="mt-3 space-y-2.5">
+              {[
+                {
+                  label: t.metricRevenueGrowth,
+                  valA: stockA.financials?.revenueGrowthPct,
+                  valB: stockB.financials?.revenueGrowthPct,
+                },
+                {
+                  label: t.metricProfitMargin,
+                  valA: stockA.financials?.profitMarginPct,
+                  valB: stockB.financials?.profitMarginPct,
+                },
+                {
+                  label: t.metricRoe,
+                  valA: stockA.financials?.roePct,
+                  valB: stockB.financials?.roePct,
+                },
+                {
+                  label: t.metricDividendYield,
+                  valA: stockA.financials?.dividendYieldPct,
+                  valB: stockB.financials?.dividendYieldPct,
+                },
+              ].map((metric) => {
+                // Highlight the higher value when both stocks have valid numbers
+                const higherSide: "A" | "B" | null =
+                  metric.valA !== undefined && metric.valB !== undefined
+                    ? metric.valA > metric.valB
+                      ? "A"
+                      : metric.valB > metric.valA
+                        ? "B"
+                        : null
+                    : null;
+
+                return (
+                  <div
+                    key={metric.label}
+                    className="rounded-lg border border-slate-800/80 bg-slate-900/50 p-3"
+                  >
+                    <div className="text-xs font-medium text-slate-300">
+                      {metric.label}
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 gap-3">
+                      {[
+                        { side: "A" as const, stock: stockA, val: metric.valA },
+                        { side: "B" as const, stock: stockB, val: metric.valB },
+                      ].map(({ side, stock, val }) => {
+                        const isHigher = higherSide === side;
+                        return (
+                          <div
+                            key={stock.ticker}
+                            className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 ${
+                              isHigher
+                                ? "border-emerald-500/40 bg-emerald-500/5"
+                                : "border-slate-800/70 bg-slate-950/50"
+                            }`}
+                          >
+                            <span
+                              dir="ltr"
+                              className="font-mono text-[11px] font-semibold text-slate-400"
+                            >
+                              {stock.ticker}
+                            </span>
+                            <span
+                              dir="ltr"
+                              className={`font-mono text-xs font-bold ${
+                                val === undefined
+                                  ? "text-slate-500"
+                                  : val < 0
+                                    ? "text-rose-400"
+                                    : isHigher
+                                      ? "text-emerald-400"
+                                      : "text-slate-100"
+                              }`}
+                            >
+                              {val !== undefined
+                                ? `${val.toFixed(1)}%`
+                                : t.metricNotAvailable}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

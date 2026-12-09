@@ -76,6 +76,20 @@ export interface TranslationDictionary {
   saveToWatchlist: string;
   savedInWatchlist: string;
 
+  // Financial Health & Key Metrics
+  financialHealthTitle: string;
+  compareFinancialHealthTitle: string;
+  metricRevenueGrowth: string;
+  metricProfitMargin: string;
+  metricRoe: string;
+  metricPeRatio: string;
+  metricDividendYield: string;
+  metricFreeCashFlow: string;
+  metricNotAvailable: string;
+  trendChartTitle: string;
+  legendRevenue: string;
+  legendNetIncome: string;
+
   // Purification Calculator (Tathir)
   purificationTitle: string;
   purificationShow: string;
@@ -175,6 +189,19 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     saveToWatchlist: "Save to Watchlist",
     savedInWatchlist: "Saved in Watchlist",
 
+    financialHealthTitle: "Financial Health & Key Metrics",
+    compareFinancialHealthTitle: "Financial Health",
+    metricRevenueGrowth: "Revenue Growth",
+    metricProfitMargin: "Profit Margin",
+    metricRoe: "ROE",
+    metricPeRatio: "P/E Ratio",
+    metricDividendYield: "Dividend Yield",
+    metricFreeCashFlow: "Free Cash Flow",
+    metricNotAvailable: "N/A",
+    trendChartTitle: "Revenue vs. Net Income Trend",
+    legendRevenue: "Revenue",
+    legendNetIncome: "Net Income",
+
     purificationTitle: "Purification Calculator (Tathir)",
     purificationShow: "Show ▼",
     purificationHide: "Hide ▲",
@@ -271,6 +298,19 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     saveToWatchlist: "บันทึกในรายการติดตาม",
     savedInWatchlist: "อยู่ในรายการติดตามแล้ว",
 
+    financialHealthTitle: "สุขภาพทางการเงินและตัวชี้วัดสำคัญ",
+    compareFinancialHealthTitle: "สุขภาพทางการเงิน",
+    metricRevenueGrowth: "การเติบโตของรายได้",
+    metricProfitMargin: "อัตรากำไรสุทธิ",
+    metricRoe: "ผลตอบแทนผู้ถือหุ้น (ROE)",
+    metricPeRatio: "อัตราส่วน P/E",
+    metricDividendYield: "อัตราเงินปันผล",
+    metricFreeCashFlow: "กระแสเงินสดอิสระ",
+    metricNotAvailable: "ไม่มีข้อมูล",
+    trendChartTitle: "แนวโน้มรายได้เทียบกับกำไรสุทธิ",
+    legendRevenue: "รายได้",
+    legendNetIncome: "กำไรสุทธิ",
+
     purificationTitle: "เครื่องคำนวณการชำระล้างรายได้ (ตัตฮีร)",
     purificationShow: "แสดง ▼",
     purificationHide: "ซ่อน ▲",
@@ -365,6 +405,19 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     addedToCompare: "✓ محدد",
     saveToWatchlist: "حفظ في قائمة المراقبة",
     savedInWatchlist: "محفوظ في قائمة المراقبة",
+
+    financialHealthTitle: "الصحة المالية والمؤشرات الرئيسية",
+    compareFinancialHealthTitle: "الصحة المالية",
+    metricRevenueGrowth: "نمو الإيرادات",
+    metricProfitMargin: "هامش صافي الربح",
+    metricRoe: "العائد على حقوق الملكية",
+    metricPeRatio: "مكرر الربحية (P/E)",
+    metricDividendYield: "عائد التوزيعات",
+    metricFreeCashFlow: "التدفق النقدي الحر",
+    metricNotAvailable: "غير متاح",
+    trendChartTitle: "اتجاه الإيرادات مقابل صافي الدخل",
+    legendRevenue: "الإيرادات",
+    legendNetIncome: "صافي الدخل",
 
     purificationTitle: "حاسبة التطهير",
     purificationShow: "إظهار ▼",
