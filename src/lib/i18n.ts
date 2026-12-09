@@ -105,6 +105,17 @@ export interface TranslationDictionary {
   purificationAmountLabel: string;
   purificationExplanation: string;
 
+  // Status Change Alert (No Login)
+  alertTitle: string;
+  alertMonitoringPrefix: string;
+  alertMonitoringUnder: string;
+  alertEmailPlaceholder: string;
+  alertEmailAria: string;
+  alertButton: string;
+  alertSubmitting: string;
+  alertSuccessMessage: string;
+  alertErrorGeneric: string;
+
   // Floating Compare Bar & CompareModal
   compareBarBadge: string;
   compareBarSelectMore: string;
@@ -257,6 +268,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     purificationExplanation:
       "Donate this portion of your dividends to charity to purify non-compliant income.",
 
+    alertTitle: "Status Change Alert (No Login)",
+    alertMonitoringPrefix: "Monitoring",
+    alertMonitoringUnder: "under",
+    alertEmailPlaceholder: "you@example.com",
+    alertEmailAria: "Email address for status alerts",
+    alertButton: "Notify Me",
+    alertSubmitting: "Saving...",
+    alertSuccessMessage:
+      "Alert saved! We will email you if this stock's Shariah status changes.",
+    alertErrorGeneric:
+      "Could not save alert. Please check your email and try again.",
+
     compareBarBadge: "Compare",
     compareBarSelectMore: "Select 1 more",
     compareBarClear: "Clear",
@@ -408,6 +431,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     purificationExplanation:
       "บริจาคเงินปันผลส่วนนี้เพื่อการกุศล เพื่อชำระล้างรายได้ที่อาจไม่สอดคล้องกับหลักชารีอะห์",
 
+    alertTitle: "แจ้งเตือนเมื่อสถานะเปลี่ยน (ไม่ต้องล็อกอิน)",
+    alertMonitoringPrefix: "กำลังติดตาม",
+    alertMonitoringUnder: "ภายใต้มาตรฐาน",
+    alertEmailPlaceholder: "you@example.com",
+    alertEmailAria: "อีเมลสำหรับรับการแจ้งเตือนสถานะ",
+    alertButton: "แจ้งเตือนฉัน",
+    alertSubmitting: "กำลังบันทึก...",
+    alertSuccessMessage:
+      "บันทึกการแจ้งเตือนแล้ว! เราจะส่งอีเมลหากสถานะชารีอะห์ของหุ้นนี้เปลี่ยนไป",
+    alertErrorGeneric:
+      "ไม่สามารถบันทึกการแจ้งเตือนได้ กรุณาตรวจสอบอีเมลแล้วลองใหม่",
+
     compareBarBadge: "เปรียบเทียบหุ้น",
     compareBarSelectMore: "เลือกเพิ่มอีก 1 หุ้น",
     compareBarClear: "ล้าง",
@@ -557,6 +592,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     purificationAmountLabel: "مبلغ التطهير الواجب التصدق به",
     purificationExplanation:
       "تصدق بهذا الجزء من أرباحك الموزعة لتطهير الدخل غير المتوافق شرعياً.",
+
+    alertTitle: "تنبيه تغيّر الحكم الشرعي (بدون تسجيل دخول)",
+    alertMonitoringPrefix: "مراقبة",
+    alertMonitoringUnder: "وفق معيار",
+    alertEmailPlaceholder: "you@example.com",
+    alertEmailAria: "البريد الإلكتروني لتنبيهات تغيّر الحكم",
+    alertButton: "أبلغني",
+    alertSubmitting: "جاري الحفظ...",
+    alertSuccessMessage:
+      "تم حفظ التنبيه! سنرسل لك بريداً إلكترونياً إذا تغيّر الحكم الشرعي لهذا السهم.",
+    alertErrorGeneric:
+      "تعذر حفظ التنبيه. يرجى التحقق من بريدك الإلكتروني والمحاولة مرة أخرى.",
 
     compareBarBadge: "مقارنة الأسهم",
     compareBarSelectMore: "اختر سهماً آخر",

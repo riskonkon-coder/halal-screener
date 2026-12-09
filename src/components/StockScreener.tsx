@@ -49,6 +49,11 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   // Inline quick-add state inside the Stock Detail Modal
   const [showQuickAddPortfolio, setShowQuickAddPortfolio] = useState(false);
   const [quickAddAmount, setQuickAddAmount] = useState("");
+  // No-login email status alert state inside the Stock Detail Modal
+  const [alertEmail, setAlertEmail] = useState("");
+  const [alertSubmitting, setAlertSubmitting] = useState(false);
+  const [alertSuccess, setAlertSuccess] = useState<string | null>(null);
+  const [alertError, setAlertError] = useState<string | null>(null);
   // Active UI language (defaults to English for hydration-safe SSR)
   const [locale, setLocale] = useState<Locale>("en");
   // Tracks whether we have loaded saved data from localStorage on the client
@@ -78,6 +83,49 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   // Tracks which autocomplete item is highlighted for keyboard navigation (-1 = none)
   const [activeIndex, setActiveIndex] = useState(-1);
   const [copiedTicker, setCopiedTicker] = useState<string | null>(null);
+
+  // Clear alert feedback when switching stocks or Shariah standards
+  useEffect(() => {
+    setAlertSuccess(null);
+    setAlertError(null);
+  }, [selectedStock?.ticker, shariahStandard]);
+
+  // Submits a no-login status-change email alert for the currently selected stock
+  async function handleSubscribeAlert(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedStock) return;
+
+    const trimmedEmail = alertEmail.trim();
+    if (!trimmedEmail) return;
+
+    setAlertSubmitting(true);
+    setAlertError(null);
+    setAlertSuccess(null);
+
+    try {
+      const response = await fetch("/api/alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: trimmedEmail,
+          ticker: selectedStock.ticker,
+          standard: shariahStandard,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setAlertError(data?.error || t.alertErrorGeneric);
+        return;
+      }
+
+      setAlertSuccess(t.alertSuccessMessage);
+    } catch {
+      setAlertError(t.alertErrorGeneric);
+    } finally {
+      setAlertSubmitting(false);
+    }
+  }
 
   // Load saved watchlist & language from localStorage once mounted in the browser
   useEffect(() => {
@@ -1033,6 +1081,55 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               defaultNonCompliantPct={selectedStock.nonCompliantRevenuePct}
               locale={locale}
             />
+
+            {/* Compact No-Login Status Change Email Alert card */}
+            <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold text-slate-200">
+                  {t.alertTitle}
+                </h3>
+                <span className="text-[11px] text-slate-400">
+                  {t.alertMonitoringPrefix}{" "}
+                  <span dir="ltr" className="font-mono font-semibold text-slate-200">
+                    {selectedStock.ticker}
+                  </span>{" "}
+                  {t.alertMonitoringUnder}{" "}
+                  <span className="font-medium text-emerald-400">
+                    {t.standardLabels[shariahStandard]}
+                  </span>
+                </span>
+              </div>
+
+              <form
+                onSubmit={handleSubscribeAlert}
+                className="mt-3 flex flex-col gap-2 sm:flex-row"
+              >
+                <input
+                  type="email"
+                  required
+                  value={alertEmail}
+                  onChange={(e) => setAlertEmail(e.target.value)}
+                  placeholder={t.alertEmailPlaceholder}
+                  aria-label={t.alertEmailAria}
+                  dir="ltr"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-emerald-500/60"
+                />
+                <button
+                  type="submit"
+                  disabled={alertSubmitting || !alertEmail.trim()}
+                  className="shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {alertSubmitting ? t.alertSubmitting : t.alertButton}
+                </button>
+              </form>
+
+              {alertSuccess && (
+                <p className="mt-2 text-xs text-emerald-400">{alertSuccess}</p>
+              )}
+              {alertError && (
+                <p className="mt-2 text-xs text-rose-400">{alertError}</p>
+              )}
+            </div>
 
             {/* Compact inline "+ Portfolio" quick-add form inside the modal */}
             {showQuickAddPortfolio && (
