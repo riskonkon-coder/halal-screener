@@ -2,7 +2,7 @@
 // interactive features like React state (useState) and onClick/onChange events.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Stock } from "@/data/stocks";
 import {
   MAX_DEBT_RATIO,
@@ -10,19 +10,25 @@ import {
   MAX_NON_COMPLIANT_REVENUE,
   screenStock,
 } from "@/lib/shariah";
+import PurificationCalculator from "./PurificationCalculator";
 
 // Allowed values for the status filter buttons
-type StatusFilter = "All" | "Halal" | "Not Halal";
+type StatusFilter = "All" | "Halal" | "Not Halal" | "Watchlist";
 
-const FILTER_OPTIONS: StatusFilter[] = ["All", "Halal", "Not Halal"];
+const FILTER_OPTIONS: StatusFilter[] = ["All", "Halal", "Not Halal", "Watchlist"];
+
+// Key used to persist saved stocks in browser localStorage
+const WATCHLIST_STORAGE_KEY = "halal-screener-watchlist";
 
 interface StockScreenerProps {
   stocks: Stock[];
 }
 
 export default function StockScreener({ stocks }: StockScreenerProps) {
-  // Store the watchlist in state so newly screened live stocks can be added to it
-  const [watchlist, setWatchlist] = useState<Stock[]>(stocks);
+  // Persisted watchlist of bookmarked stocks (starts empty to match SSR HTML)
+  const [savedWatchlist, setSavedWatchlist] = useState<Stock[]>([]);
+  // Tracks whether we have loaded saved data from localStorage on the client
+  const [isHydrated, setIsHydrated] = useState(false);
 
   // useState stores values that change over time and automatically re-renders
   // the UI whenever the user types, filters, or clicks a stock card.
@@ -34,6 +40,36 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   const [liveTicker, setLiveTicker] = useState("");
   const [isScreening, setIsScreening] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
+
+  // Load saved watchlist from localStorage once the component mounts in the browser
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(WATCHLIST_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setSavedWatchlist(parsed as Stock[]);
+        }
+      }
+    } catch {
+      // Ignore malformed storage data
+    } finally {
+      setIsHydrated(true);
+    }
+  }, []);
+
+  // Sync watchlist changes back to localStorage only after initial hydration
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      window.localStorage.setItem(
+        WATCHLIST_STORAGE_KEY,
+        JSON.stringify(savedWatchlist)
+      );
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+  }, [savedWatchlist, isHydrated]);
 
   // Calls our Next.js backend API route (/api/screen?ticker=...) to fetch & screen a live stock
   async function handleLiveLookup(e: React.FormEvent<HTMLFormElement>) {
@@ -63,18 +99,41 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     }
   }
 
-  // Adds a live-screened stock to the top of the watchlist if it isn't already there
-  function handleAddToWatchlist(stockToAdd: Stock) {
-    setWatchlist((prev) => {
-      const alreadyExists = prev.some(
-        (item) => item.ticker.toUpperCase() === stockToAdd.ticker.toUpperCase()
+  // Helper to check if a ticker is currently saved in the user's watchlist
+  function isInWatchlist(ticker: string) {
+    return savedWatchlist.some(
+      (item) => item.ticker.toUpperCase() === ticker.toUpperCase()
+    );
+  }
+
+  // Toggles a stock in or out of the persistent watchlist
+  function handleToggleWatchlist(stockToToggle: Stock) {
+    setSavedWatchlist((prev) => {
+      const exists = prev.some(
+        (item) => item.ticker.toUpperCase() === stockToToggle.ticker.toUpperCase()
       );
-      return alreadyExists ? prev : [stockToAdd, ...prev];
+      if (exists) {
+        return prev.filter(
+          (item) => item.ticker.toUpperCase() !== stockToToggle.ticker.toUpperCase()
+        );
+      }
+      return [stockToToggle, ...prev];
     });
   }
 
+  // Combine saved live stocks with built-in sample stocks (deduplicated by ticker)
+  const combinedStocks: Stock[] = [
+    ...savedWatchlist.filter(
+      (saved) =>
+        !stocks.some(
+          (builtIn) => builtIn.ticker.toUpperCase() === saved.ticker.toUpperCase()
+        )
+    ),
+    ...stocks,
+  ];
+
   // Pair each stock with its dynamically computed Shariah screening result
-  const screenedStocks = watchlist.map((stock) => ({
+  const screenedStocks = combinedStocks.map((stock) => ({
     stock,
     result: screenStock(stock),
   }));
@@ -82,9 +141,12 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   // .filter() creates a new array containing only the stocks that pass both
   // the status filter and the search query check.
   const filteredStocks = screenedStocks.filter(({ stock, result }) => {
-    // 1. Check if the computed status matches the selected status button
+    // 1. Check if the stock matches the selected filter tab
     const matchesStatus =
-      statusFilter === "All" || result.status === statusFilter;
+      statusFilter === "All" ||
+      (statusFilter === "Watchlist"
+        ? isInWatchlist(stock.ticker)
+        : result.status === statusFilter);
 
     // 2. Check if the search text appears in the ticker, company name, or sector
     const query = searchQuery.trim().toLowerCase();
@@ -100,9 +162,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   // Compute screening details for the currently selected stock (if modal is open)
   const selectedResult = selectedStock ? screenStock(selectedStock) : null;
   const isSelectedInWatchlist = selectedStock
-    ? watchlist.some(
-        (item) => item.ticker.toUpperCase() === selectedStock.ticker.toUpperCase()
-      )
+    ? isInWatchlist(selectedStock.ticker)
     : false;
 
   return (
@@ -161,10 +221,19 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
           className="w-full rounded-lg border border-slate-800 bg-slate-900/70 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-emerald-500/60 sm:max-w-sm"
         />
 
-        {/* Filter buttons: All, Halal, Not Halal */}
-        <div className="flex items-center gap-2" role="group" aria-label="Filter by Shariah status">
+        {/* Filter buttons: All, Halal, Not Halal, Watchlist */}
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter by Shariah status"
+        >
           {FILTER_OPTIONS.map((option) => {
             const isActive = statusFilter === option;
+            const label =
+              option === "Watchlist"
+                ? `Watchlist (${savedWatchlist.length})`
+                : option;
+
             return (
               <button
                 key={option}
@@ -176,7 +245,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                     : "border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700 hover:text-slate-200"
                 }`}
               >
-                {option}
+                {label}
               </button>
             );
           })}
@@ -186,15 +255,21 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
       {/* Count of matching stocks */}
       <p className="mb-4 text-sm text-slate-400">
         Showing <span className="font-medium text-slate-200">{filteredStocks.length}</span> of{" "}
-        {watchlist.length} stocks
+        {combinedStocks.length} stocks
       </p>
 
       {/* Empty state if no stocks match, otherwise render the responsive grid */}
       {filteredStocks.length === 0 ? (
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 px-6 py-12 text-center">
-          <p className="text-base font-medium text-slate-200">No matching stocks found</p>
+          <p className="text-base font-medium text-slate-200">
+            {statusFilter === "Watchlist" && savedWatchlist.length === 0
+              ? "Your watchlist is empty"
+              : "No matching stocks found"}
+          </p>
           <p className="mt-1 text-sm text-slate-400">
-            Try a different ticker, company name, sector, or status filter.
+            {statusFilter === "Watchlist" && savedWatchlist.length === 0
+              ? "Click the star icon on any stock card to save it here."
+              : "Try a different ticker, company name, sector, or status filter."}
           </p>
         </div>
       ) : (
@@ -204,30 +279,62 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         >
           {filteredStocks.map(({ stock, result }) => {
             const isHalal = result.status === "Halal";
+            const isSaved = isInWatchlist(stock.ticker);
 
             return (
-              <button
+              <div
                 key={stock.ticker}
-                type="button"
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelectedStock(stock)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedStock(stock);
+                  }
+                }}
                 className="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/70 p-6 text-left transition hover:border-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               >
-                {/* Top row: ticker symbol on the left, computed status badge on the right */}
+                {/* Top row: ticker symbol on the left, status badge + bookmark star on the right */}
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xl font-semibold text-white">
                     {stock.ticker}
                   </span>
 
-                  {/* Emerald badge for Halal, rose badge for Not Halal */}
-                  <span
-                    className={`rounded-full border px-3 py-1 text-xs font-medium ${
-                      isHalal
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                        : "border-rose-500/30 bg-rose-500/10 text-rose-400"
-                    }`}
-                  >
-                    {result.status}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {/* Emerald badge for Halal, rose badge for Not Halal */}
+                    <span
+                      className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                        isHalal
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                          : "border-rose-500/30 bg-rose-500/10 text-rose-400"
+                      }`}
+                    >
+                      {result.status}
+                    </span>
+
+                    {/* Watchlist star toggle button */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation(); // Don't open the modal when clicking the star
+                        handleToggleWatchlist(stock);
+                      }}
+                      aria-label={
+                        isSaved
+                          ? `Remove ${stock.ticker} from watchlist`
+                          : `Save ${stock.ticker} to watchlist`
+                      }
+                      aria-pressed={isSaved}
+                      className={`rounded-lg border px-2 py-1 text-sm leading-none transition ${
+                        isSaved
+                          ? "border-amber-400/40 bg-amber-400/15 text-amber-300"
+                          : "border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-amber-300"
+                      }`}
+                    >
+                      {isSaved ? "★" : "☆"}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Company name */}
@@ -242,7 +349,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                     {stock.market}
                   </span>
                 </div>
-              </button>
+              </div>
             );
           })}
         </section>
@@ -260,7 +367,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
           {/* stopPropagation prevents clicks inside the modal box from closing it */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
           >
             {/* Modal header: company info, overall badge, and close button */}
             <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
@@ -373,18 +480,28 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               ))}
             </div>
 
-            {/* Option to save a live-screened stock to the current watchlist */}
-            {!isSelectedInWatchlist && (
-              <div className="mt-5 flex justify-end border-t border-slate-800 pt-4">
-                <button
-                  type="button"
-                  onClick={() => handleAddToWatchlist(selectedStock)}
-                  className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
-                >
-                  + Add {selectedStock.ticker} to Watchlist
-                </button>
-              </div>
-            )}
+            {/* Collapsible Dividend Purification Calculator (key resets inputs per stock) */}
+            <PurificationCalculator
+              key={selectedStock.ticker}
+              defaultNonCompliantPct={selectedStock.nonCompliantRevenuePct}
+            />
+
+            {/* Watchlist save/remove toggle button inside the modal */}
+            <div className="mt-5 flex justify-end border-t border-slate-800 pt-4">
+              <button
+                type="button"
+                onClick={() => handleToggleWatchlist(selectedStock)}
+                className={`rounded-lg border px-4 py-2 text-xs font-semibold transition ${
+                  isSelectedInWatchlist
+                    ? "border-amber-400/40 bg-amber-400/15 text-amber-300 hover:bg-amber-400/25"
+                    : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                }`}
+              >
+                {isSelectedInWatchlist
+                  ? `★ Saved in Watchlist`
+                  : `☆ Save ${selectedStock.ticker} to Watchlist`}
+              </button>
+            </div>
           </div>
         </div>
       )}

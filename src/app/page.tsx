@@ -1,5 +1,6 @@
 import { SAMPLE_STOCKS } from "@/data/stocks";
 import StockScreener from "@/components/StockScreener";
+import MethodologyFooter from "@/components/MethodologyFooter";
 
 // Default export: Next.js renders this Server Component for the home page ("/")
 export default function HomePage() {
@@ -20,6 +21,9 @@ export default function HomePage() {
 
         {/* Interactive Client Component for searching and filtering stocks */}
         <StockScreener stocks={SAMPLE_STOCKS} />
+
+        {/* AAOIFI Standard 21 Methodology & Disclaimer Footer */}
+        <MethodologyFooter />
       </div>
     </main>
   );
