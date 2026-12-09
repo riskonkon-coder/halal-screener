@@ -21,14 +21,60 @@ interface StockScreenerProps {
 }
 
 export default function StockScreener({ stocks }: StockScreenerProps) {
+  // Store the watchlist in state so newly screened live stocks can be added to it
+  const [watchlist, setWatchlist] = useState<Stock[]>(stocks);
+
   // useState stores values that change over time and automatically re-renders
   // the UI whenever the user types, filters, or clicks a stock card.
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [selectedStock, setSelectedStock] = useState<Stock | null>(null);
 
+  // State for the Live Global Ticker Lookup bar
+  const [liveTicker, setLiveTicker] = useState("");
+  const [isScreening, setIsScreening] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  // Calls our Next.js backend API route (/api/screen?ticker=...) to fetch & screen a live stock
+  async function handleLiveLookup(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const symbol = liveTicker.trim().toUpperCase();
+    if (!symbol) return;
+
+    setIsScreening(true);
+    setLookupError(null);
+
+    try {
+      const response = await fetch(`/api/screen?ticker=${encodeURIComponent(symbol)}`);
+      const data = await response.json();
+
+      if (!response.ok) {
+        setLookupError(data.error || "Could not screen that ticker.");
+        return;
+      }
+
+      // Open the existing detail modal with the live-screened stock
+      setSelectedStock(data.stock as Stock);
+      setLiveTicker("");
+    } catch {
+      setLookupError("Network error while contacting /api/screen. Please try again.");
+    } finally {
+      setIsScreening(false);
+    }
+  }
+
+  // Adds a live-screened stock to the top of the watchlist if it isn't already there
+  function handleAddToWatchlist(stockToAdd: Stock) {
+    setWatchlist((prev) => {
+      const alreadyExists = prev.some(
+        (item) => item.ticker.toUpperCase() === stockToAdd.ticker.toUpperCase()
+      );
+      return alreadyExists ? prev : [stockToAdd, ...prev];
+    });
+  }
+
   // Pair each stock with its dynamically computed Shariah screening result
-  const screenedStocks = stocks.map((stock) => ({
+  const screenedStocks = watchlist.map((stock) => ({
     stock,
     result: screenStock(stock),
   }));
@@ -53,9 +99,56 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
 
   // Compute screening details for the currently selected stock (if modal is open)
   const selectedResult = selectedStock ? screenStock(selectedStock) : null;
+  const isSelectedInWatchlist = selectedStock
+    ? watchlist.some(
+        (item) => item.ticker.toUpperCase() === selectedStock.ticker.toUpperCase()
+      )
+    : false;
 
   return (
     <div>
+      {/* Live Global Ticker Lookup bar */}
+      <div className="mb-6 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-100">
+              Live Global Ticker Lookup
+            </h2>
+            <p className="text-xs text-slate-400">
+              Screen any public company live via Financial Modeling Prep.
+            </p>
+          </div>
+
+          <form onSubmit={handleLiveLookup} className="flex w-full gap-2 sm:w-auto">
+            <input
+              type="text"
+              value={liveTicker}
+              onChange={(e) => setLiveTicker(e.target.value)}
+              placeholder="e.g., GOOGL, META, ORCL"
+              aria-label="Live global ticker symbol"
+              className="w-full rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2 font-mono text-sm uppercase text-slate-100 placeholder-slate-500 outline-none transition focus:border-emerald-500/60 sm:w-52"
+            />
+            <button
+              type="submit"
+              disabled={isScreening || liveTicker.trim() === ""}
+              className="shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isScreening ? "Screening..." : "Screen Live Stock"}
+            </button>
+          </form>
+        </div>
+
+        {/* Clean error banner when API key is missing or ticker lookup fails */}
+        {lookupError && (
+          <div
+            role="alert"
+            className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+          >
+            {lookupError}
+          </div>
+        )}
+      </div>
+
       {/* Search input and status filter buttons */}
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         {/* Real-time search input */}
@@ -93,7 +186,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
       {/* Count of matching stocks */}
       <p className="mb-4 text-sm text-slate-400">
         Showing <span className="font-medium text-slate-200">{filteredStocks.length}</span> of{" "}
-        {stocks.length} stocks
+        {watchlist.length} stocks
       </p>
 
       {/* Empty state if no stocks match, otherwise render the responsive grid */}
@@ -279,6 +372,19 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 </div>
               ))}
             </div>
+
+            {/* Option to save a live-screened stock to the current watchlist */}
+            {!isSelectedInWatchlist && (
+              <div className="mt-5 flex justify-end border-t border-slate-800 pt-4">
+                <button
+                  type="button"
+                  onClick={() => handleAddToWatchlist(selectedStock)}
+                  className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+                >
+                  + Add {selectedStock.ticker} to Watchlist
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
