@@ -9,19 +9,21 @@ import {
   formatLimitLabel,
   screenStock,
   SHARIAH_STANDARD_LIST,
-  SHARIAH_STANDARDS,
   type ShariahStandard,
 } from "@/lib/shariah";
+import { LOCALE_OPTIONS, TRANSLATIONS, type Locale } from "@/lib/i18n";
 import PurificationCalculator from "./PurificationCalculator";
 import CompareModal from "./CompareModal";
+import MethodologyFooter from "./MethodologyFooter";
 
 // Allowed values for the status filter buttons
 type StatusFilter = "All" | "Halal" | "Not Halal" | "Watchlist";
 
 const FILTER_OPTIONS: StatusFilter[] = ["All", "Halal", "Not Halal", "Watchlist"];
 
-// Key used to persist saved stocks in browser localStorage
+// Keys used to persist user preferences in browser localStorage
 const WATCHLIST_STORAGE_KEY = "halal-screener-watchlist";
+const LOCALE_STORAGE_KEY = "halal-screener-locale";
 
 interface StockScreenerProps {
   stocks: Stock[];
@@ -30,8 +32,13 @@ interface StockScreenerProps {
 export default function StockScreener({ stocks }: StockScreenerProps) {
   // Persisted watchlist of bookmarked stocks (starts empty to match SSR HTML)
   const [savedWatchlist, setSavedWatchlist] = useState<Stock[]>([]);
+  // Active UI language (defaults to English for hydration-safe SSR)
+  const [locale, setLocale] = useState<Locale>("en");
   // Tracks whether we have loaded saved data from localStorage on the client
   const [isHydrated, setIsHydrated] = useState(false);
+
+  const t = TRANSLATIONS[locale];
+  const isRtl = locale === "ar";
 
   // useState stores values that change over time and automatically re-renders
   // the UI whenever the user types, filters, or clicks a stock card.
@@ -55,7 +62,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [copiedTicker, setCopiedTicker] = useState<string | null>(null);
 
-  // Load saved watchlist from localStorage once the component mounts in the browser
+  // Load saved watchlist & language from localStorage once mounted in the browser
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(WATCHLIST_STORAGE_KEY);
@@ -64,6 +71,10 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         if (Array.isArray(parsed)) {
           setSavedWatchlist(parsed as Stock[]);
         }
+      }
+      const savedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (savedLocale === "en" || savedLocale === "th" || savedLocale === "ar") {
+        setLocale(savedLocale);
       }
     } catch {
       // Ignore malformed storage data
@@ -84,6 +95,18 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
       // Ignore storage quota or private-mode errors
     }
   }, [savedWatchlist, isHydrated]);
+
+  // Sync document direction (RTL for Arabic, LTR otherwise), lang, and localStorage
+  useEffect(() => {
+    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+    document.documentElement.lang = locale;
+    if (!isHydrated) return;
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+  }, [locale, isHydrated]);
 
   // Reusable helper: calls /api/screen?ticker=... and opens the modal on success.
   // If direct lookup fails (e.g. user hit Enter on a company name before autocomplete loaded),
@@ -130,18 +153,18 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
             setSuggestions([]);
             return;
           }
-          setLookupError(retryData.error || "Could not screen that ticker.");
+          setLookupError(retryData.error || t.liveLookupErrorGeneric);
           return;
         }
       }
 
-      setLookupError(data.error || "Could not screen that ticker.");
+      setLookupError(data.error || t.liveLookupErrorGeneric);
     } catch {
-      setLookupError("Network error while contacting /api/screen. Please try again.");
+      setLookupError(t.liveLookupErrorNetwork);
     } finally {
       setIsScreening(false);
     }
-  }, []);
+  }, [t.liveLookupErrorGeneric, t.liveLookupErrorNetwork]);
 
   // On initial mount, auto-screen if a ?ticker=... query param is present in the URL
   useEffect(() => {
@@ -304,17 +327,57 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     : false;
 
   return (
-    <div className={compareStocks.length > 0 ? "pb-24" : ""}>
+    <div
+      dir={isRtl ? "rtl" : "ltr"}
+      className={`mx-auto max-w-5xl ${compareStocks.length > 0 ? "pb-24" : ""}`}
+    >
+      {/* Page Header: title, subtitle, and compact language switcher */}
+      <header className="mb-10 flex flex-col gap-4 border-b border-slate-800 pb-6 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            {t.appTitle}
+          </h1>
+          <p className="mt-2 text-sm text-slate-400 sm:text-base">
+            {t.appSubtitle}
+          </p>
+        </div>
+
+        {/* Compact segmented language toggle (EN | ไทย | العربية) */}
+        <div
+          role="group"
+          aria-label={t.languageLabel}
+          dir="ltr"
+          className="inline-flex shrink-0 self-start rounded-lg border border-slate-800 bg-slate-900/80 p-1"
+        >
+          {LOCALE_OPTIONS.map((opt) => {
+            const isActive = locale === opt.code;
+            return (
+              <button
+                key={opt.code}
+                type="button"
+                onClick={() => setLocale(opt.code)}
+                aria-pressed={isActive}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  isActive
+                    ? "bg-emerald-500/20 text-emerald-300 shadow-sm ring-1 ring-emerald-500/40"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
       {/* Live Global Ticker Lookup bar */}
       <div className="mb-6 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold text-slate-100">
-              Live Global Ticker Lookup
+              {t.liveLookupTitle}
             </h2>
-            <p className="text-xs text-slate-400">
-              Screen any public company live via Yahoo Finance (Global Markets).
-            </p>
+            <p className="text-xs text-slate-400">{t.liveLookupDesc}</p>
           </div>
 
           <form onSubmit={handleLiveLookup} className="flex w-full gap-2 sm:w-auto">
@@ -362,8 +425,8 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                     }
                   }
                 }}
-                placeholder="Ticker or company (e.g., Apple)"
-                aria-label="Live global ticker or company name"
+                placeholder={t.liveLookupPlaceholder}
+                aria-label={t.liveLookupAria}
                 autoComplete="off"
                 className="w-full rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-emerald-500/60"
               />
@@ -372,7 +435,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               {showSuggestions && suggestions.length > 0 && (
                 <ul
                   role="listbox"
-                  aria-label="Company suggestions"
+                  aria-label={t.suggestionsAria}
                   className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-2xl"
                 >
                   {suggestions.map((item, index) => {
@@ -394,18 +457,18 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                             setActiveIndex(-1);
                             void screenLiveTicker(item.symbol);
                           }}
-                          className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition ${
+                          className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-start transition ${
                             isHighlighted ? "bg-slate-800/90" : "hover:bg-slate-900"
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="font-mono text-xs font-semibold text-emerald-400">
+                            <div dir="ltr" className="font-mono text-xs font-semibold text-emerald-400">
                               {item.symbol}
                             </div>
                             <div className="truncate text-xs text-slate-300">{item.name}</div>
                           </div>
                           {item.exchange && (
-                            <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
+                            <span dir="ltr" className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
                               {item.exchange}
                             </span>
                           )}
@@ -421,7 +484,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               disabled={isScreening || liveTicker.trim() === ""}
               className="shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isScreening ? "Screening..." : "Screen Live Stock"}
+              {isScreening ? t.liveLookupLoading : t.liveLookupButton}
             </button>
           </form>
         </div>
@@ -441,21 +504,18 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
       <div className="mb-6 flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-300">
-            Shariah Standard
+            {t.shariahStandardTitle}
           </span>
-          <p className="text-xs text-slate-400">
-            Switch thresholds to re-evaluate all stocks instantaneously.
-          </p>
+          <p className="text-xs text-slate-400">{t.shariahStandardDesc}</p>
         </div>
 
         {/* Segmented switcher bar */}
         <div
           role="group"
-          aria-label="Select Shariah screening standard"
+          aria-label={t.shariahStandardAria}
           className="inline-flex flex-wrap rounded-lg border border-slate-800 bg-slate-950/80 p-1"
         >
           {SHARIAH_STANDARD_LIST.map((standardId) => {
-            const config = SHARIAH_STANDARDS[standardId];
             const isActive = shariahStandard === standardId;
 
             return (
@@ -464,13 +524,14 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 type="button"
                 onClick={() => setShariahStandard(standardId)}
                 aria-pressed={isActive}
+                dir="ltr"
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                   isActive
                     ? "bg-emerald-500/20 text-emerald-300 shadow-sm ring-1 ring-emerald-500/40"
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                {config.label}
+                {t.standardLabels[standardId]}
               </button>
             );
           })}
@@ -484,8 +545,8 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by ticker, company, or sector..."
-          aria-label="Search stocks"
+          placeholder={t.searchPlaceholder}
+          aria-label={t.searchAria}
           className="w-full rounded-lg border border-slate-800 bg-slate-900/70 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-emerald-500/60 sm:max-w-sm"
         />
 
@@ -493,14 +554,18 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"
-          aria-label="Filter by Shariah status"
+          aria-label={t.filterAria}
         >
           {FILTER_OPTIONS.map((option) => {
             const isActive = statusFilter === option;
             const label =
-              option === "Watchlist"
-                ? `Watchlist (${savedWatchlist.length})`
-                : option;
+              option === "All"
+                ? t.filterAll
+                : option === "Halal"
+                  ? t.filterHalal
+                  : option === "Not Halal"
+                    ? t.filterNotHalal
+                    : `${t.filterWatchlist} (${savedWatchlist.length})`;
 
             return (
               <button
@@ -522,8 +587,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
 
       {/* Count of matching stocks */}
       <p className="mb-4 text-sm text-slate-400">
-        Showing <span className="font-medium text-slate-200">{filteredStocks.length}</span> of{" "}
-        {combinedStocks.length} stocks
+        {t.showingPrefix}{" "}
+        <span className="font-medium text-slate-200">{filteredStocks.length}</span>{" "}
+        {t.showingOf} {combinedStocks.length} {t.showingSuffix}
       </p>
 
       {/* Empty state if no stocks match, otherwise render the responsive grid */}
@@ -531,18 +597,18 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 px-6 py-12 text-center">
           <p className="text-base font-medium text-slate-200">
             {statusFilter === "Watchlist" && savedWatchlist.length === 0
-              ? "Your watchlist is empty"
-              : "No matching stocks found"}
+              ? t.emptyWatchlistTitle
+              : t.emptySearchTitle}
           </p>
           <p className="mt-1 text-sm text-slate-400">
             {statusFilter === "Watchlist" && savedWatchlist.length === 0
-              ? "Click the star icon on any stock card to save it here."
-              : "Try a different ticker, company name, sector, or status filter."}
+              ? t.emptyWatchlistDesc
+              : t.emptySearchDesc}
           </p>
         </div>
       ) : (
         <section
-          aria-label="Screened Stocks"
+          aria-label={t.screenedStocksAria}
           className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3"
         >
           {filteredStocks.map(({ stock, result }) => {
@@ -563,11 +629,11 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                     setSelectedStock(stock);
                   }
                 }}
-                className="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/70 p-6 text-left transition hover:border-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                className="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/70 p-6 text-start transition hover:border-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               >
-                {/* Top row: ticker symbol on the left, status badge + bookmark star on the right */}
+                {/* Top row: ticker symbol on the start, status badge + bookmark star on the end */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xl font-semibold text-white">
+                  <span dir="ltr" className="font-mono text-xl font-semibold text-white">
                     {stock.ticker}
                   </span>
 
@@ -580,7 +646,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                           : "border-rose-500/30 bg-rose-500/10 text-rose-400"
                       }`}
                     >
-                      {result.status}
+                      {isHalal ? t.statusHalal : t.statusNotHalal}
                     </span>
 
                     {/* Watchlist star toggle button */}
@@ -629,10 +695,10 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                       aria-pressed={isCompared}
                       title={
                         compareLimitReached
-                          ? "Maximum 2 stocks selected for comparison"
+                          ? t.compareLimitTitle
                           : isCompared
-                            ? `Remove ${stock.ticker} from comparison`
-                            : `Add ${stock.ticker} to comparison`
+                            ? `${t.compareSelected} (${stock.ticker})`
+                            : `${t.compareButton} (${stock.ticker})`
                       }
                       className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
                         isCompared
@@ -640,7 +706,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                           : "border-slate-700 bg-slate-950/60 text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
                       }`}
                     >
-                      {isCompared ? "✓ Compare" : "Compare"}
+                      {isCompared ? t.compareSelected : t.compareButton}
                     </button>
                   </div>
                 </div>
@@ -668,7 +734,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
             <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 id="modal-title" className="font-mono text-2xl font-bold text-white">
+                  <h2 id="modal-title" dir="ltr" className="font-mono text-2xl font-bold text-white">
                     {selectedStock.ticker}
                   </h2>
                   <span
@@ -678,7 +744,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                         : "border-rose-500/30 bg-rose-500/10 text-rose-400"
                     }`}
                   >
-                    {selectedResult.status}
+                    {selectedResult.status === "Halal"
+                      ? t.statusHalal
+                      : t.statusNotHalal}
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-slate-300">{selectedStock.name}</p>
@@ -688,7 +756,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
 
                 {/* Live price & daily % change badge (shown when fetched from Yahoo Finance) */}
                 {selectedStock.price !== undefined && (
-                  <div className="mt-2.5 flex items-center gap-2">
+                  <div dir="ltr" className="mt-2.5 inline-flex items-center gap-2">
                     <span className="font-mono text-sm font-semibold text-slate-100">
                       {selectedStock.currency ? `${selectedStock.currency} ` : ""}
                       {selectedStock.price.toFixed(2)}
@@ -716,13 +784,15 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                   onClick={() => void handleCopyShareLink(selectedStock.ticker)}
                   className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
                 >
-                  {copiedTicker === selectedStock.ticker ? "Copied!" : "Share"}
+                  {copiedTicker === selectedStock.ticker
+                    ? t.copiedButton
+                    : t.shareButton}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSelectedStock(null)}
-                  aria-label="Close modal"
+                  aria-label={t.closeModalAria}
                   className="rounded-lg border border-slate-800 px-2.5 py-1 text-sm text-slate-400 transition hover:border-slate-700 hover:text-white"
                 >
                   ✕
@@ -736,7 +806,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium text-slate-200">
-                    1. Core Business Activity
+                    {t.checkCoreBusiness}
                   </span>
                   <span
                     className={`text-xs font-semibold ${
@@ -745,7 +815,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                         : "text-rose-400"
                     }`}
                   >
-                    {selectedResult.checks.coreBusiness ? "PASS" : "FAIL"}
+                    {selectedResult.checks.coreBusiness
+                      ? t.passLabel
+                      : t.failLabel}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-400">
@@ -756,19 +828,19 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               {/* Checks 2-4: Financial Ratios with Percentage Bars */}
               {[
                 {
-                  label: "2. Non-Compliant Revenue",
+                  label: t.checkNonCompliantRevenue,
                   value: selectedStock.nonCompliantRevenuePct,
                   limit: selectedResult.thresholds.maxNonCompliantRevenue,
                   passed: selectedResult.checks.nonCompliantRevenue,
                 },
                 {
-                  label: "3. Interest-Bearing Debt / Market Cap",
+                  label: t.checkDebtRatio,
                   value: selectedStock.debtToMarketCapPct,
                   limit: selectedResult.thresholds.maxDebtRatio,
                   passed: selectedResult.checks.debtRatio,
                 },
                 {
-                  label: "4. Interest-Bearing Deposits / Market Cap",
+                  label: t.checkDepositRatio,
                   value: selectedStock.interestDepositsToMarketCapPct,
                   limit: selectedResult.thresholds.maxDepositRatio,
                   passed: selectedResult.checks.depositRatio,
@@ -785,14 +857,24 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                         check.passed ? "text-emerald-400" : "text-rose-400"
                       }`}
                     >
-                      {check.passed ? "PASS" : "FAIL"}
+                      {check.passed ? t.passLabel : t.failLabel}
                     </span>
                   </div>
 
                   {/* Numeric value vs. allowed threshold */}
                   <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400">
-                    <span>Current: {check.value.toFixed(1)}%</span>
-                    <span>Limit: {formatLimitLabel(check.limit)}</span>
+                    <span>
+                      {t.currentLabel}:{" "}
+                      <span dir="ltr" className="inline-block">
+                        {check.value.toFixed(1)}%
+                      </span>
+                    </span>
+                    <span>
+                      {t.limitLabel}:{" "}
+                      <span dir="ltr" className="inline-block">
+                        {formatLimitLabel(check.limit)}
+                      </span>
+                    </span>
                   </div>
 
                   {/* Visual percentage bar (capped at 100% width) */}
@@ -812,6 +894,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
             <PurificationCalculator
               key={selectedStock.ticker}
               defaultNonCompliantPct={selectedStock.nonCompliantRevenuePct}
+              locale={locale}
             />
 
             {/* Compare + Watchlist action buttons inside the modal */}
@@ -826,7 +909,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                     : "border-slate-700 bg-slate-950/60 text-slate-200 hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
                 }`}
               >
-                {isSelectedInCompare ? "✓ Added to Compare" : "+ Compare"}
+                {isSelectedInCompare ? t.addedToCompare : t.addToCompare}
               </button>
 
               <button
@@ -839,8 +922,8 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 }`}
               >
                 {isSelectedInWatchlist
-                  ? `★ Saved in Watchlist`
-                  : `☆ Save ${selectedStock.ticker} to Watchlist`}
+                  ? `★ ${t.savedInWatchlist}`
+                  : `☆ ${t.saveToWatchlist}`}
               </button>
             </div>
           </div>
@@ -853,12 +936,21 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs sm:text-sm">
               <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
-                Compare
+                {t.compareBarBadge}
               </span>
-              <span className="font-mono font-semibold text-white">
-                {compareStocks.length === 2
-                  ? `${compareStocks[0].ticker} vs ${compareStocks[1].ticker}`
-                  : `${compareStocks[0].ticker} · Select 1 more`}
+              <span className="font-semibold text-white">
+                {compareStocks.length === 2 ? (
+                  <span dir="ltr" className="inline-block font-mono">
+                    {compareStocks[0].ticker} vs {compareStocks[1].ticker}
+                  </span>
+                ) : (
+                  <>
+                    <span dir="ltr" className="inline-block font-mono">
+                      {compareStocks[0].ticker}
+                    </span>{" "}
+                    · {t.compareBarSelectMore}
+                  </>
+                )}
               </span>
             </div>
 
@@ -871,7 +963,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 }}
                 className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
               >
-                Clear
+                {t.compareBarClear}
               </button>
               <button
                 type="button"
@@ -879,7 +971,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 onClick={() => setShowCompareModal(true)}
                 className="rounded-lg border border-emerald-500/50 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Compare Now
+                {t.compareBarCompareNow}
               </button>
             </div>
           </div>
@@ -891,9 +983,13 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         <CompareModal
           stocks={[compareStocks[0], compareStocks[1]]}
           standard={shariahStandard}
+          locale={locale}
           onClose={() => setShowCompareModal(false)}
         />
       )}
+
+      {/* AAOIFI Standard 21 Methodology & Disclaimer Footer */}
+      <MethodologyFooter locale={locale} />
     </div>
   );
 }

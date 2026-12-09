@@ -1,0 +1,398 @@
+import type { ShariahStandard } from "@/lib/shariah";
+
+// Supported UI languages: English, Thai, and Arabic (RTL)
+export type Locale = "en" | "th" | "ar";
+
+// Button labels for the compact language switcher in the header
+export const LOCALE_OPTIONS: { code: Locale; label: string }[] = [
+  { code: "en", label: "EN" },
+  { code: "th", label: "ไทย" },
+  { code: "ar", label: "العربية" },
+];
+
+export interface TranslationDictionary {
+  // Header
+  appTitle: string;
+  appSubtitle: string;
+  languageLabel: string;
+
+  // Live Global Ticker Lookup
+  liveLookupTitle: string;
+  liveLookupDesc: string;
+  liveLookupPlaceholder: string;
+  liveLookupAria: string;
+  liveLookupButton: string;
+  liveLookupLoading: string;
+  liveLookupErrorGeneric: string;
+  liveLookupErrorNetwork: string;
+  suggestionsAria: string;
+
+  // Shariah Standard Bar
+  shariahStandardTitle: string;
+  shariahStandardDesc: string;
+  shariahStandardAria: string;
+  standardLabels: Record<ShariahStandard, string>;
+
+  // Search & Filter Bar
+  searchPlaceholder: string;
+  searchAria: string;
+  filterAria: string;
+  filterAll: string;
+  filterHalal: string;
+  filterNotHalal: string;
+  filterWatchlist: string;
+  showingPrefix: string;
+  showingOf: string;
+  showingSuffix: string;
+
+  // Empty States
+  emptyWatchlistTitle: string;
+  emptyWatchlistDesc: string;
+  emptySearchTitle: string;
+  emptySearchDesc: string;
+
+  // Stock Card
+  screenedStocksAria: string;
+  statusHalal: string;
+  statusNotHalal: string;
+  compareButton: string;
+  compareSelected: string;
+  compareLimitTitle: string;
+
+  // Stock Detail Modal
+  shareButton: string;
+  copiedButton: string;
+  closeModalAria: string;
+  checkCoreBusiness: string;
+  checkNonCompliantRevenue: string;
+  checkDebtRatio: string;
+  checkDepositRatio: string;
+  passLabel: string;
+  failLabel: string;
+  currentLabel: string;
+  limitLabel: string;
+  addToCompare: string;
+  addedToCompare: string;
+  saveToWatchlist: string;
+  savedInWatchlist: string;
+
+  // Purification Calculator (Tathir)
+  purificationTitle: string;
+  purificationShow: string;
+  purificationHide: string;
+  purificationDividendsLabel: string;
+  purificationNonCompliantPctLabel: string;
+  purificationAmountLabel: string;
+  purificationExplanation: string;
+
+  // Floating Compare Bar & CompareModal
+  compareBarBadge: string;
+  compareBarSelectMore: string;
+  compareBarClear: string;
+  compareBarCompareNow: string;
+  compareModalTitle: string;
+  compareModalEvaluatedUnder: string;
+  compareModalCloseAria: string;
+  compareModalLowerSafer: string;
+
+  // Methodology & Disclaimer Footer
+  footerMethodologyTitle: string;
+  footerRuleRevenue: string;
+  footerRuleDebt: string;
+  footerRuleDeposits: string;
+  footerFxNote: string;
+  footerDisclaimerTitle: string;
+  footerDisclaimerBeforeCode: string;
+  footerDisclaimerAfterCode: string;
+}
+
+export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
+  en: {
+    appTitle: "Global Halal Stock Screener",
+    appSubtitle: "Simple Shariah compliance screening for global equities.",
+    languageLabel: "Select language",
+
+    liveLookupTitle: "Live Global Ticker Lookup",
+    liveLookupDesc:
+      "Screen any public company live via Yahoo Finance (Global Markets).",
+    liveLookupPlaceholder: "Ticker or company (e.g., Apple)",
+    liveLookupAria: "Live global ticker or company name",
+    liveLookupButton: "Screen Live Stock",
+    liveLookupLoading: "Screening...",
+    liveLookupErrorGeneric: "Could not screen that ticker.",
+    liveLookupErrorNetwork:
+      "Network error while contacting /api/screen. Please try again.",
+    suggestionsAria: "Company suggestions",
+
+    shariahStandardTitle: "Shariah Standard",
+    shariahStandardDesc:
+      "Switch thresholds to re-evaluate all stocks instantaneously.",
+    shariahStandardAria: "Select Shariah screening standard",
+    standardLabels: {
+      AAOIFI: "AAOIFI (<30%)",
+      DJIM: "DJIM (<33%)",
+      STRICT: "Strict (0%)",
+    },
+
+    searchPlaceholder: "Search by ticker, company, or sector...",
+    searchAria: "Search stocks",
+    filterAria: "Filter by Shariah status",
+    filterAll: "All",
+    filterHalal: "Halal",
+    filterNotHalal: "Not Halal",
+    filterWatchlist: "Watchlist",
+    showingPrefix: "Showing",
+    showingOf: "of",
+    showingSuffix: "stocks",
+
+    emptyWatchlistTitle: "Your watchlist is empty",
+    emptyWatchlistDesc:
+      "Click the star icon on any stock card to save it here.",
+    emptySearchTitle: "No matching stocks found",
+    emptySearchDesc:
+      "Try a different ticker, company name, sector, or status filter.",
+
+    screenedStocksAria: "Screened Stocks",
+    statusHalal: "Halal",
+    statusNotHalal: "Not Halal",
+    compareButton: "Compare",
+    compareSelected: "✓ Selected",
+    compareLimitTitle: "Maximum 2 stocks selected for comparison",
+
+    shareButton: "Share",
+    copiedButton: "Copied!",
+    closeModalAria: "Close modal",
+    checkCoreBusiness: "1. Core Business Activity",
+    checkNonCompliantRevenue: "2. Non-Compliant Revenue",
+    checkDebtRatio: "3. Interest-Bearing Debt / Market Cap",
+    checkDepositRatio: "4. Interest-Bearing Deposits / Market Cap",
+    passLabel: "PASS",
+    failLabel: "FAIL",
+    currentLabel: "Current",
+    limitLabel: "Limit",
+    addToCompare: "+ Compare",
+    addedToCompare: "✓ Selected",
+    saveToWatchlist: "Save to Watchlist",
+    savedInWatchlist: "Saved in Watchlist",
+
+    purificationTitle: "Purification Calculator (Tathir)",
+    purificationShow: "Show ▼",
+    purificationHide: "Hide ▲",
+    purificationDividendsLabel: "Dividends Received",
+    purificationNonCompliantPctLabel: "Non-Compliant Revenue %",
+    purificationAmountLabel: "Purification Amount to Donate",
+    purificationExplanation:
+      "Donate this portion of your dividends to charity to purify non-compliant income.",
+
+    compareBarBadge: "Compare",
+    compareBarSelectMore: "Select 1 more",
+    compareBarClear: "Clear",
+    compareBarCompareNow: "Compare Now",
+    compareModalTitle: "Side-by-Side Comparison",
+    compareModalEvaluatedUnder: "Evaluated under",
+    compareModalCloseAria: "Close comparison modal",
+    compareModalLowerSafer: "Lower / Safer",
+
+    footerMethodologyTitle: "Screening Methodology (AAOIFI Standard 21)",
+    footerRuleRevenue:
+      "Non-compliant revenue from prohibited business activities",
+    footerRuleDebt: "Interest-bearing debt relative to Market Cap",
+    footerRuleDeposits: "Interest-bearing deposits relative to Market Cap",
+    footerFxNote:
+      "Financial figures for international equities are automatically normalized using live FX currency conversion.",
+    footerDisclaimerTitle: "Disclaimer & Data Notes",
+    footerDisclaimerBeforeCode: "Live screening uses Yahoo Finance",
+    footerDisclaimerAfterCode:
+      "as a conservative proxy for interest-bearing deposits. This tool is for informational purposes only and is not financial or religious advice. Always verify official 10-K filings and financial statement notes—especially to distinguish conventional deposits from Shariah-compliant Islamic-bank deposits.",
+  },
+
+  th: {
+    appTitle: "เครื่องมือคัดกรองหุ้นฮะลาลระดับโลก",
+    appSubtitle: "คัดกรองความสอดคล้องตามหลักชารีอะห์สำหรับหุ้นทั่วโลกอย่างเข้าใจง่าย",
+    languageLabel: "เลือกภาษา",
+
+    liveLookupTitle: "ค้นหาและคัดกรองหุ้นสดทั่วโลก",
+    liveLookupDesc:
+      "ตรวจสอบหุ้นบริษัทมหาชนแบบเรียลไทม์ผ่าน Yahoo Finance (ตลาดทั่วโลก)",
+    liveLookupPlaceholder: "ชื่อย่อหุ้นหรือชื่อบริษัท (เช่น Apple)",
+    liveLookupAria: "ชื่อย่อหุ้นหรือชื่อบริษัททั่วโลก",
+    liveLookupButton: "คัดกรองหุ้นสด",
+    liveLookupLoading: "กำลังคัดกรอง...",
+    liveLookupErrorGeneric: "ไม่สามารถคัดกรองหุ้นนี้ได้",
+    liveLookupErrorNetwork:
+      "เกิดข้อผิดพลาดเครือข่ายขณะเชื่อมต่อ /api/screen กรุณาลองใหม่อีกครั้ง",
+    suggestionsAria: "รายชื่อบริษัทที่แนะนำ",
+
+    shariahStandardTitle: "มาตรฐานชารีอะห์",
+    shariahStandardDesc: "สลับเกณฑ์มาตรฐานเพื่อประเมินหุ้นทั้งหมดใหม่ได้ทันที",
+    shariahStandardAria: "เลือกมาตรฐานการคัดกรองชารีอะห์",
+    standardLabels: {
+      AAOIFI: "AAOIFI (<30%)",
+      DJIM: "DJIM (<33%)",
+      STRICT: "เข้มงวด (0%)",
+    },
+
+    searchPlaceholder: "ค้นหาด้วยชื่อย่อหุ้น ชื่อบริษัท หรือกลุ่มอุตสาหกรรม...",
+    searchAria: "ค้นหาหุ้น",
+    filterAria: "กรองตามสถานะชารีอะห์",
+    filterAll: "ทั้งหมด",
+    filterHalal: "ฮะลาล",
+    filterNotHalal: "ไม่ฮะลาล",
+    filterWatchlist: "รายการติดตาม",
+    showingPrefix: "แสดง",
+    showingOf: "จาก",
+    showingSuffix: "หุ้น",
+
+    emptyWatchlistTitle: "รายการติดตามของคุณยังว่างอยู่",
+    emptyWatchlistDesc: "คลิกไอคอนรูปดาวบนการ์ดหุ้นเพื่อบันทึกไว้ที่นี่",
+    emptySearchTitle: "ไม่พบหุ้นที่ตรงกับการค้นหา",
+    emptySearchDesc: "ลองเปลี่ยนชื่อย่อหุ้น ชื่อบริษัท กลุ่มอุตสาหกรรม หรือตัวกรองสถานะ",
+
+    screenedStocksAria: "รายการหุ้นที่คัดกรองแล้ว",
+    statusHalal: "ฮะลาล",
+    statusNotHalal: "ไม่ฮะลาล",
+    compareButton: "เปรียบเทียบหุ้น",
+    compareSelected: "✓ เลือกแล้ว",
+    compareLimitTitle: "เลือกเปรียบเทียบได้สูงสุด 2 หุ้น",
+
+    shareButton: "แชร์",
+    copiedButton: "คัดลอกแล้ว!",
+    closeModalAria: "ปิดหน้าต่าง",
+    checkCoreBusiness: "1. กิจกรรมธุรกิจหลัก",
+    checkNonCompliantRevenue: "2. รายได้ที่ไม่สอดคล้องชารีอะห์",
+    checkDebtRatio: "3. หนี้สินที่มีดอกเบี้ย / มูลค่าตลาด",
+    checkDepositRatio: "4. เงินฝากที่มีดอกเบี้ย / มูลค่าตลาด",
+    passLabel: "ผ่าน",
+    failLabel: "ไม่ผ่าน",
+    currentLabel: "ค่าปัจจุบัน",
+    limitLabel: "เกณฑ์สูงสุด",
+    addToCompare: "+ เปรียบเทียบหุ้น",
+    addedToCompare: "✓ เลือกแล้ว",
+    saveToWatchlist: "บันทึกในรายการติดตาม",
+    savedInWatchlist: "อยู่ในรายการติดตามแล้ว",
+
+    purificationTitle: "เครื่องคำนวณการชำระล้างรายได้ (ตัตฮีร)",
+    purificationShow: "แสดง ▼",
+    purificationHide: "ซ่อน ▲",
+    purificationDividendsLabel: "เงินปันผลที่ได้รับ",
+    purificationNonCompliantPctLabel: "สัดส่วนรายได้ที่ไม่สอดคล้องชารีอะห์ (%)",
+    purificationAmountLabel: "จำนวนเงินที่ควรบริจาคเพื่อชำระล้าง",
+    purificationExplanation:
+      "บริจาคเงินปันผลส่วนนี้เพื่อการกุศล เพื่อชำระล้างรายได้ที่อาจไม่สอดคล้องกับหลักชารีอะห์",
+
+    compareBarBadge: "เปรียบเทียบหุ้น",
+    compareBarSelectMore: "เลือกเพิ่มอีก 1 หุ้น",
+    compareBarClear: "ล้าง",
+    compareBarCompareNow: "เปรียบเทียบตอนนี้",
+    compareModalTitle: "เปรียบเทียบหุ้นแบบเคียงข้าง",
+    compareModalEvaluatedUnder: "ประเมินภายใต้มาตรฐาน",
+    compareModalCloseAria: "ปิดหน้าต่างเปรียบเทียบ",
+    compareModalLowerSafer: "ต่ำกว่า / ปลอดภัยกว่า",
+
+    footerMethodologyTitle: "หลักเกณฑ์การคัดกรอง (AAOIFI มาตรฐานที่ 21)",
+    footerRuleRevenue: "รายได้ที่ไม่สอดคล้องชารีอะห์จากกิจกรรมต้องห้าม",
+    footerRuleDebt: "หนี้สินที่มีดอกเบี้ยเทียบกับมูลค่าตลาด",
+    footerRuleDeposits: "เงินฝากที่มีดอกเบี้ยเทียบกับมูลค่าตลาด",
+    footerFxNote:
+      "ข้อมูลทางการเงินของหุ้นต่างประเทศจะถูกแปลงสกุลเงินอัตโนมัติด้วยอัตราแลกเปลี่ยนแบบเรียลไทม์",
+    footerDisclaimerTitle: "ข้อสงวนสิทธิ์และหมายเหตุข้อมูล",
+    footerDisclaimerBeforeCode: "การคัดกรองสดใช้ค่าจาก Yahoo Finance",
+    footerDisclaimerAfterCode:
+      "เป็นตัวแทนเชิงอนุรักษ์นิยมสำหรับเงินฝากที่มีดอกเบี้ย เครื่องมือนี้จัดทำขึ้นเพื่อเป็นข้อมูลเท่านั้น ไม่ใช่คำแนะนำทางการเงินหรือคำวินิจฉัยทางศาสนา โปรดตรวจสอบรายงานทางการเงินอย่างเป็นทางการ (10-K) และหมายเหตุประกอบงบการเงิน โดยเฉพาะการแยกแยะเงินฝากธนาคารทั่วไปออกจากเงินฝากธนาคารอิสลามที่สอดคล้องตามหลักชารีอะห์",
+  },
+
+  ar: {
+    appTitle: "فاحص الأسهم الحلال العالمي",
+    appSubtitle: "فحص مبسط لتوافق الأسهم العالمية مع الضوابط الشرعية.",
+    languageLabel: "اختر اللغة",
+
+    liveLookupTitle: "الفحص المباشر للأسهم العالمية",
+    liveLookupDesc:
+      "افحص أي شركة مدرجة مباشرة عبر Yahoo Finance (الأسواق العالمية).",
+    liveLookupPlaceholder: "رمز السهم أو اسم الشركة (مثل Apple)",
+    liveLookupAria: "رمز السهم أو اسم الشركة العالمي",
+    liveLookupButton: "فحص السهم مباشرة",
+    liveLookupLoading: "جاري الفحص...",
+    liveLookupErrorGeneric: "تعذر فحص هذا السهم.",
+    liveLookupErrorNetwork:
+      "خطأ في الشبكة أثناء الاتصال بـ /api/screen. يرجى المحاولة مرة أخرى.",
+    suggestionsAria: "اقتراحات الشركات",
+
+    shariahStandardTitle: "المعيار الشرعي",
+    shariahStandardDesc: "بدّل النسب الشرعية لإعادة تقييم جميع الأسهم فوراً.",
+    shariahStandardAria: "اختر المعيار الشرعي للفحص",
+    standardLabels: {
+      AAOIFI: "AAOIFI (<30%)",
+      DJIM: "DJIM (<33%)",
+      STRICT: "متشدد (0%)",
+    },
+
+    searchPlaceholder: "ابحث برمز السهم أو اسم الشركة أو القطاع...",
+    searchAria: "البحث في الأسهم",
+    filterAria: "تصفية حسب الحكم الشرعي",
+    filterAll: "الكل",
+    filterHalal: "حلال",
+    filterNotHalal: "غير حلال",
+    filterWatchlist: "قائمة المراقبة",
+    showingPrefix: "عرض",
+    showingOf: "من",
+    showingSuffix: "سهم",
+
+    emptyWatchlistTitle: "قائمة المراقبة فارغة",
+    emptyWatchlistDesc: "انقر على أيقونة النجمة في أي بطاقة سهم لحفظه هنا.",
+    emptySearchTitle: "لم يتم العثور على أسهم مطابقة",
+    emptySearchDesc: "جرّب رمز سهم أو اسم شركة أو قطاعاً أو تصفية مختلفة.",
+
+    screenedStocksAria: "الأسهم المفحوصة",
+    statusHalal: "حلال",
+    statusNotHalal: "غير حلال",
+    compareButton: "مقارنة الأسهم",
+    compareSelected: "✓ محدد",
+    compareLimitTitle: "الحد الأقصى للمقارنة هو سهمان",
+
+    shareButton: "مشاركة",
+    copiedButton: "تم النسخ!",
+    closeModalAria: "إغلاق النافذة",
+    checkCoreBusiness: "1. النشاط الأساسي",
+    checkNonCompliantRevenue: "2. الإيرادات غير المتوافقة",
+    checkDebtRatio: "3. الديون الربوية / القيمة السوقية",
+    checkDepositRatio: "4. الودائع الربوية / القيمة السوقية",
+    passLabel: "نجح",
+    failLabel: "فشل",
+    currentLabel: "الحالي",
+    limitLabel: "الحد المسموح",
+    addToCompare: "+ مقارنة الأسهم",
+    addedToCompare: "✓ محدد",
+    saveToWatchlist: "حفظ في قائمة المراقبة",
+    savedInWatchlist: "محفوظ في قائمة المراقبة",
+
+    purificationTitle: "حاسبة التطهير",
+    purificationShow: "إظهار ▼",
+    purificationHide: "إخفاء ▲",
+    purificationDividendsLabel: "الأرباح الموزعة المستلمة",
+    purificationNonCompliantPctLabel: "نسبة الإيرادات غير المتوافقة %",
+    purificationAmountLabel: "مبلغ التطهير الواجب التصدق به",
+    purificationExplanation:
+      "تصدق بهذا الجزء من أرباحك الموزعة لتطهير الدخل غير المتوافق شرعياً.",
+
+    compareBarBadge: "مقارنة الأسهم",
+    compareBarSelectMore: "اختر سهماً آخر",
+    compareBarClear: "مسح",
+    compareBarCompareNow: "قارن الآن",
+    compareModalTitle: "مقارنة الأسهم جنباً إلى جنب",
+    compareModalEvaluatedUnder: "التقييم وفق معيار",
+    compareModalCloseAria: "إغلاق نافذة المقارنة",
+    compareModalLowerSafer: "أقل / أكثر أماناً",
+
+    footerMethodologyTitle: "منهجية الفحص (معيار أيوفي الشرعي 21)",
+    footerRuleRevenue: "الإيرادات غير المتوافقة من الأنشطة المحرمة",
+    footerRuleDebt: "الديون الربوية نسبةً إلى القيمة السوقية",
+    footerRuleDeposits: "الودائع الربوية نسبةً إلى القيمة السوقية",
+    footerFxNote:
+      "يتم توحيد البيانات المالية للأسهم العالمية تلقائياً باستخدام أسعار صرف العملات المباشرة.",
+    footerDisclaimerTitle: "إخلاء المسؤولية وملاحظات البيانات",
+    footerDisclaimerBeforeCode: "يستخدم الفحص المباشر بيانات Yahoo Finance",
+    footerDisclaimerAfterCode:
+      "كمؤشر متحفظ للودائع الربوية. هذه الأداة للأغراض المعلوماتية فقط ولا تُعد نصيحة مالية أو فتوى شرعية. تحقق دائماً من التقارير المالية الرسمية وإيضاحات القوائم المالية، خاصة للتمييز بين الودائع التقليدية وودائع البنوك الإسلامية المتوافقة مع الشريعة.",
+  },
+};

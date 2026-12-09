@@ -7,21 +7,26 @@ import {
   SHARIAH_STANDARDS,
   type ShariahStandard,
 } from "@/lib/shariah";
+import { TRANSLATIONS, type Locale } from "@/lib/i18n";
 
 interface CompareModalProps {
   // Exactly two stocks to compare side by side
   stocks: [Stock, Stock];
   // Currently active Shariah standard (AAOIFI, DJIM, or STRICT)
   standard: ShariahStandard;
+  // Active UI language
+  locale: Locale;
   onClose: () => void;
 }
 
 export default function CompareModal({
   stocks,
   standard,
+  locale,
   onClose,
 }: CompareModalProps) {
   const [stockA, stockB] = stocks;
+  const t = TRANSLATIONS[locale];
 
   // Evaluate both stocks dynamically under the active Shariah standard
   const resultA = screenStock(stockA, standard);
@@ -47,7 +52,7 @@ export default function CompareModal({
   // Structured ratio rows so both columns stay aligned and easy to read
   const ratioRows = [
     {
-      label: "2. Non-Compliant Revenue",
+      label: t.checkNonCompliantRevenue,
       limit: activeConfig.maxNonCompliantRevenue,
       valA: stockA.nonCompliantRevenuePct,
       passA: resultA.checks.nonCompliantRevenue,
@@ -56,7 +61,7 @@ export default function CompareModal({
       saferSide: null as "A" | "B" | null,
     },
     {
-      label: "3. Interest-Bearing Debt / Market Cap",
+      label: t.checkDebtRatio,
       limit: activeConfig.maxDebtRatio,
       valA: stockA.debtToMarketCapPct,
       passA: resultA.checks.debtRatio,
@@ -65,7 +70,7 @@ export default function CompareModal({
       saferSide: lowerDebt,
     },
     {
-      label: "4. Interest-Bearing Deposits / Market Cap",
+      label: t.checkDepositRatio,
       limit: activeConfig.maxDepositRatio,
       valA: stockA.interestDepositsToMarketCapPct,
       passA: resultA.checks.depositRatio,
@@ -95,12 +100,12 @@ export default function CompareModal({
               id="compare-modal-title"
               className="text-lg font-bold text-white sm:text-xl"
             >
-              Side-by-Side Comparison
+              {t.compareModalTitle}
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              Evaluated under{" "}
-              <span className="font-semibold text-emerald-400">
-                {activeConfig.label}
+              {t.compareModalEvaluatedUnder}{" "}
+              <span dir="ltr" className="inline-block font-semibold text-emerald-400">
+                {t.standardLabels[standard]}
               </span>
             </p>
           </div>
@@ -108,7 +113,7 @@ export default function CompareModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close comparison modal"
+            aria-label={t.compareModalCloseAria}
             className="rounded-lg border border-slate-800 px-2.5 py-1 text-sm text-slate-400 transition hover:border-slate-700 hover:text-white"
           >
             ✕
@@ -128,7 +133,7 @@ export default function CompareModal({
                 className="rounded-xl border border-slate-800 bg-slate-950/70 p-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xl font-bold text-white">
+                  <span dir="ltr" className="font-mono text-xl font-bold text-white">
                     {stock.ticker}
                   </span>
                   <span
@@ -138,7 +143,7 @@ export default function CompareModal({
                         : "border-rose-500/30 bg-rose-500/10 text-rose-400"
                     }`}
                   >
-                    {result.status}
+                    {isHalal ? t.statusHalal : t.statusNotHalal}
                   </span>
                 </div>
 
@@ -151,7 +156,7 @@ export default function CompareModal({
 
                 {/* Live price & daily % change if available */}
                 {stock.price !== undefined && (
-                  <div className="mt-2.5 flex items-center gap-2">
+                  <div dir="ltr" className="mt-2.5 inline-flex items-center gap-2">
                     <span className="font-mono text-sm font-semibold text-slate-100">
                       {stock.currency ? `${stock.currency} ` : ""}
                       {stock.price.toFixed(2)}
@@ -180,7 +185,7 @@ export default function CompareModal({
           {/* 1. Core Business Activity */}
           <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
             <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-              1. Core Business Activity
+              {t.checkCoreBusiness}
             </div>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {[
@@ -192,7 +197,7 @@ export default function CompareModal({
                   className="rounded-lg border border-slate-800/80 bg-slate-900/60 p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-slate-300">
+                    <span dir="ltr" className="font-mono text-xs font-semibold text-slate-300">
                       {stock.ticker}
                     </span>
                     <span
@@ -200,7 +205,7 @@ export default function CompareModal({
                         passed ? "text-emerald-400" : "text-rose-400"
                       }`}
                     >
-                      {passed ? "PASS" : "FAIL"}
+                      {passed ? t.passLabel : t.failLabel}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-400">
@@ -222,7 +227,10 @@ export default function CompareModal({
                   {row.label}
                 </span>
                 <span className="text-xs text-slate-500">
-                  Limit: {formatLimitLabel(row.limit)}
+                  {t.limitLabel}:{" "}
+                  <span dir="ltr" className="inline-block">
+                    {formatLimitLabel(row.limit)}
+                  </span>
                 </span>
               </div>
 
@@ -253,13 +261,13 @@ export default function CompareModal({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-slate-300">
+                          <span dir="ltr" className="font-mono text-xs font-semibold text-slate-300">
                             {stock.ticker}
                           </span>
                           {/* Subtle highlight badge for the lower/safer ratio */}
                           {isSafer && (
                             <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-                              Lower / Safer
+                              {t.compareModalLowerSafer}
                             </span>
                           )}
                         </div>
@@ -268,12 +276,12 @@ export default function CompareModal({
                             passed ? "text-emerald-400" : "text-rose-400"
                           }`}
                         >
-                          {passed ? "PASS" : "FAIL"}
+                          {passed ? t.passLabel : t.failLabel}
                         </span>
                       </div>
 
                       <div className="mt-2 flex items-baseline justify-between">
-                        <span className="font-mono text-base font-bold text-white">
+                        <span dir="ltr" className="font-mono text-base font-bold text-white">
                           {value.toFixed(1)}%
                         </span>
                       </div>
