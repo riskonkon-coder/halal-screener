@@ -73,12 +73,37 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 3. Map Yahoo Finance fields into our Stock shape
+    // 3. Normalize financial-statement currency (e.g. CNY) into market-cap currency (e.g. USD)
+    const marketCurrency = price?.currency;
+    const financialCurrency = financial?.financialCurrency;
+    let fxRate = 1;
+
+    if (marketCurrency && financialCurrency && financialCurrency !== marketCurrency) {
+      const fxPair = `${financialCurrency}${marketCurrency}=X`;
+      try {
+        // Fetch live exchange rate so debt/cash match marketCap's currency
+        const fxQuote = await yahooFinance.quote(fxPair);
+        const rate = fxQuote?.regularMarketPrice;
+        if (typeof rate === "number" && Number.isFinite(rate) && rate > 0) {
+          fxRate = rate;
+        } else {
+          console.warn(`FX rate unavailable for ${fxPair}; using unconverted financials.`);
+        }
+      } catch (fxError) {
+        console.warn(`FX lookup failed for ${fxPair}; using unconverted financials.`, fxError);
+      }
+    }
+
+    // 4. Map Yahoo Finance fields into our Stock shape
     const sector = profile?.sector || "Unknown";
     const industry = profile?.industry || "";
     const businessSummary = profile?.longBusinessSummary || "";
     const marketCap = Number(detail?.marketCap ?? price?.marketCap ?? 0);
     const coreBusinessHalal = isCoreBusinessHalal(sector, industry, businessSummary);
+    const totalDebtInMarketCurrency =
+      financial?.totalDebt !== undefined ? financial.totalDebt * fxRate : undefined;
+    const totalCashInMarketCurrency =
+      financial?.totalCash !== undefined ? financial.totalCash * fxRate : undefined;
 
     const stock: Stock = {
       ticker: price?.symbol || ticker,
@@ -88,11 +113,11 @@ export async function GET(request: NextRequest) {
       coreBusinessHalal,
       businessNote: `${industry || sector}. Note: segment revenue requires manual 10-K verification.`,
       nonCompliantRevenuePct: 0,
-      debtToMarketCapPct: toMarketCapPct(financial?.totalDebt, marketCap),
-      interestDepositsToMarketCapPct: toMarketCapPct(financial?.totalCash, marketCap),
+      debtToMarketCapPct: toMarketCapPct(totalDebtInMarketCurrency, marketCap),
+      interestDepositsToMarketCapPct: toMarketCapPct(totalCashInMarketCurrency, marketCap),
     };
 
-    // 4. Run our Shariah screening engine and return both the stock and its result
+    // 5. Run our Shariah screening engine and return both the stock and its result
     const result = screenStock(stock);
     return NextResponse.json({ stock, result });
   } catch (error) {
