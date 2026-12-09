@@ -6,32 +6,44 @@ import { screenStock } from "@/lib/shariah";
 // Instantiate the Yahoo Finance client once on the server
 const yahooFinance = new YahooFinance();
 
-// Keywords used to flag sectors, industries, or business summaries that are not Shariah-compliant
-const NON_HALAL_KEYWORDS = [
+// Sectors that are non-compliant by default (e.g., conventional finance)
+const NON_HALAL_SECTORS = ["financial services"];
+
+// Industry keywords used to flag non-Shariah-compliant core businesses
+// Checked only against `industry` (not `longBusinessSummary`) to avoid false positives on tech stocks
+const NON_HALAL_INDUSTRY_KEYWORDS = [
   "bank",
-  "banking",
-  "financial",
-  "alcohol",
+  "credit services",
+  "capital markets",
+  "insurance",
+  "aerospace & defense",
+  "tobacco",
+  "gambl",
+  "resorts & casinos",
+  "casino",
   "brewer",
   "winer",
   "distill",
-  "tobacco",
-  "gambl",
-  "casino",
   "adult entertainment",
   "pork",
-  "weapon",
-  "defense",
 ];
 
-// Helper: returns false if the company's sector, industry, or summary matches a non-halal keyword
-function isCoreBusinessHalal(
+// Helper: checks sector and industry to determine if the core business is Shariah-compliant
+function checkCoreBusiness(
   sector: string,
-  industry: string,
-  summary: string
-): boolean {
-  const combined = `${sector} ${industry} ${summary}`.toLowerCase();
-  return !NON_HALAL_KEYWORDS.some((keyword) => combined.includes(keyword));
+  industry: string
+): { halal: boolean; reason?: string } {
+  const normalizedSector = sector.toLowerCase();
+  if (NON_HALAL_SECTORS.some((s) => normalizedSector.includes(s))) {
+    return { halal: false, reason: `Flagged sector: ${sector}` };
+  }
+
+  const normalizedIndustry = industry.toLowerCase();
+  if (NON_HALAL_INDUSTRY_KEYWORDS.some((kw) => normalizedIndustry.includes(kw))) {
+    return { halal: false, reason: `Flagged industry: ${industry}` };
+  }
+
+  return { halal: true };
 }
 
 // Helper: safely divides a balance-sheet value by market cap and returns a percentage
@@ -97,21 +109,25 @@ export async function GET(request: NextRequest) {
     // 4. Map Yahoo Finance fields into our Stock shape
     const sector = profile?.sector || "Unknown";
     const industry = profile?.industry || "";
-    const businessSummary = profile?.longBusinessSummary || "";
     const marketCap = Number(detail?.marketCap ?? price?.marketCap ?? 0);
-    const coreBusinessHalal = isCoreBusinessHalal(sector, industry, businessSummary);
+    const coreBusiness = checkCoreBusiness(sector, industry);
     const totalDebtInMarketCurrency =
       financial?.totalDebt !== undefined ? financial.totalDebt * fxRate : undefined;
     const totalCashInMarketCurrency =
       financial?.totalCash !== undefined ? financial.totalCash * fxRate : undefined;
+
+    // Show the flagged sector/industry reason when non-compliant, otherwise show the company's industry/sector
+    const businessNote = coreBusiness.halal
+      ? `${industry || sector}. Note: segment revenue requires manual 10-K verification.`
+      : `${coreBusiness.reason}. Note: segment revenue requires manual 10-K verification.`;
 
     const stock: Stock = {
       ticker: price?.symbol || ticker,
       name: price?.longName || price?.shortName || ticker,
       sector,
       market: profile?.country || price?.exchangeName || "Global",
-      coreBusinessHalal,
-      businessNote: `${industry || sector}. Note: segment revenue requires manual 10-K verification.`,
+      coreBusinessHalal: coreBusiness.halal,
+      businessNote,
       nonCompliantRevenuePct: 0,
       debtToMarketCapPct: toMarketCapPct(totalDebtInMarketCurrency, marketCap),
       interestDepositsToMarketCapPct: toMarketCapPct(totalCashInMarketCurrency, marketCap),
