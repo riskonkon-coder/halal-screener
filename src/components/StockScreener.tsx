@@ -43,6 +43,8 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  // Tracks which autocomplete item is highlighted for keyboard navigation (-1 = none)
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [copiedTicker, setCopiedTicker] = useState<string | null>(null);
 
   // Load saved watchlist from localStorage once the component mounts in the browser
@@ -75,28 +77,57 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     }
   }, [savedWatchlist, isHydrated]);
 
-  // Reusable helper: calls /api/screen?ticker=... and opens the modal on success
-  const screenLiveTicker = useCallback(async (rawSymbol: string) => {
-    const symbol = rawSymbol.trim().toUpperCase();
+  // Reusable helper: calls /api/screen?ticker=... and opens the modal on success.
+  // If direct lookup fails (e.g. user hit Enter on a company name before autocomplete loaded),
+  // it falls back to /api/search?q=... and automatically screens the top match.
+  const screenLiveTicker = useCallback(async (rawInput: string) => {
+    const trimmed = rawInput.trim();
+    const symbol = trimmed.toUpperCase();
     if (!symbol) return;
 
     setIsScreening(true);
     setLookupError(null);
     setShowSuggestions(false);
+    setActiveIndex(-1);
 
     try {
       const response = await fetch(`/api/screen?ticker=${encodeURIComponent(symbol)}`);
       const data = await response.json();
 
-      if (!response.ok) {
-        setLookupError(data.error || "Could not screen that ticker.");
+      if (response.ok) {
+        // Open the existing detail modal with the live-screened stock
+        setSelectedStock(data.stock as Stock);
+        setLiveTicker("");
+        setSuggestions([]);
         return;
       }
 
-      // Open the existing detail modal with the live-screened stock
-      setSelectedStock(data.stock as Stock);
-      setLiveTicker("");
-      setSuggestions([]);
+      // Fast-Enter smart fallback: resolve company name via /api/search and screen top match
+      const searchRes = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`);
+      if (searchRes.ok) {
+        const searchData = await searchRes.json();
+        const topMatch = Array.isArray(searchData.results)
+          ? (searchData.results[0] as SearchSuggestion | undefined)
+          : undefined;
+
+        if (topMatch && topMatch.symbol.toUpperCase() !== symbol) {
+          const retryRes = await fetch(
+            `/api/screen?ticker=${encodeURIComponent(topMatch.symbol)}`
+          );
+          const retryData = await retryRes.json();
+
+          if (retryRes.ok) {
+            setSelectedStock(retryData.stock as Stock);
+            setLiveTicker("");
+            setSuggestions([]);
+            return;
+          }
+          setLookupError(retryData.error || "Could not screen that ticker.");
+          return;
+        }
+      }
+
+      setLookupError(data.error || "Could not screen that ticker.");
     } catch {
       setLookupError("Network error while contacting /api/screen. Please try again.");
     } finally {
@@ -118,6 +149,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     if (query.length < 2) {
       setSuggestions([]);
       setShowSuggestions(false);
+      setActiveIndex(-1);
       return;
     }
 
@@ -132,6 +164,11 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         const items = Array.isArray(data.results) ? (data.results as SearchSuggestion[]) : [];
         setSuggestions(items);
         setShowSuggestions(items.length > 0);
+        // Auto-highlight the top match unless the user already typed an exact ticker symbol
+        const hasExactTicker = items.some(
+          (item) => item.symbol.toUpperCase() === query.toUpperCase()
+        );
+        setActiveIndex(items.length > 0 && !hasExactTicker ? 0 : -1);
       } catch {
         // Ignore aborted or failed autocomplete requests
       }
@@ -253,9 +290,40 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 onFocus={() => {
                   if (suggestions.length > 0) setShowSuggestions(true);
                 }}
-                onBlur={() => setShowSuggestions(false)}
+                onBlur={() => {
+                  setShowSuggestions(false);
+                  setActiveIndex(-1);
+                }}
                 onKeyDown={(e) => {
-                  if (e.key === "Escape") setShowSuggestions(false);
+                  if (e.key === "Escape") {
+                    setShowSuggestions(false);
+                    setActiveIndex(-1);
+                    return;
+                  }
+
+                  if (!showSuggestions || suggestions.length === 0) return;
+
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setActiveIndex((prev) =>
+                      prev < suggestions.length - 1 ? prev + 1 : 0
+                    );
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setActiveIndex((prev) =>
+                      prev > 0 ? prev - 1 : suggestions.length - 1
+                    );
+                  } else if (e.key === "Enter" && activeIndex >= 0) {
+                    // Select and screen the highlighted suggestion immediately
+                    e.preventDefault();
+                    const picked = suggestions[activeIndex];
+                    if (picked) {
+                      setLiveTicker(picked.symbol);
+                      setShowSuggestions(false);
+                      setActiveIndex(-1);
+                      void screenLiveTicker(picked.symbol);
+                    }
+                  }
                 }}
                 placeholder="Ticker or company (e.g., Apple)"
                 aria-label="Live global ticker or company name"
@@ -270,33 +338,44 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                   aria-label="Company suggestions"
                   className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-2xl"
                 >
-                  {suggestions.map((item) => (
-                    <li key={`${item.symbol}-${item.exchange}`}>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => {
-                          // Prevent input blur from hiding the dropdown before selection runs
-                          e.preventDefault();
-                          setLiveTicker(item.symbol);
-                          setShowSuggestions(false);
-                          void screenLiveTicker(item.symbol);
-                        }}
-                        className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition hover:bg-slate-900"
+                  {suggestions.map((item, index) => {
+                    const isHighlighted = index === activeIndex;
+                    return (
+                      <li
+                        key={`${item.symbol}-${item.exchange}`}
+                        role="option"
+                        aria-selected={isHighlighted}
                       >
-                        <div className="min-w-0">
-                          <div className="font-mono text-xs font-semibold text-emerald-400">
-                            {item.symbol}
+                        <button
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(index)}
+                          onMouseDown={(e) => {
+                            // Prevent input blur from hiding the dropdown before selection runs
+                            e.preventDefault();
+                            setLiveTicker(item.symbol);
+                            setShowSuggestions(false);
+                            setActiveIndex(-1);
+                            void screenLiveTicker(item.symbol);
+                          }}
+                          className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition ${
+                            isHighlighted ? "bg-slate-800/90" : "hover:bg-slate-900"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="font-mono text-xs font-semibold text-emerald-400">
+                              {item.symbol}
+                            </div>
+                            <div className="truncate text-xs text-slate-300">{item.name}</div>
                           </div>
-                          <div className="truncate text-xs text-slate-300">{item.name}</div>
-                        </div>
-                        {item.exchange && (
-                          <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
-                            {item.exchange}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  ))}
+                          {item.exchange && (
+                            <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
+                              {item.exchange}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
