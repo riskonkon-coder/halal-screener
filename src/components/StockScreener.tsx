@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Stock } from "@/data/stocks";
-import type { SearchSuggestion } from "@/app/api/search/route";
+import type { TickerSearchItem } from "@/app/api/search-tickers/route";
 import {
   formatLimitLabel,
   screenStock,
@@ -32,6 +32,16 @@ const FILTER_OPTIONS: StatusFilter[] = [
   "Not Halal",
   "Watchlist",
   "Portfolio",
+];
+
+// One-click example tickers spanning Thailand, US, China/HK, and Vietnam
+const QUICK_TRY_TICKERS: { symbol: string; market: string }[] = [
+  { symbol: "PTT.BK", market: "TH" },
+  { symbol: "ADVANC.BK", market: "TH" },
+  { symbol: "NVDA", market: "US" },
+  { symbol: "TSLA", market: "US" },
+  { symbol: "0700.HK", market: "HK" },
+  { symbol: "FPT.VN", market: "VN" },
 ];
 
 // Keys used to persist user preferences in browser localStorage
@@ -79,7 +89,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   const [liveTicker, setLiveTicker] = useState("");
   const [isScreening, setIsScreening] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
-  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
+  const [suggestions, setSuggestions] = useState<TickerSearchItem[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   // Tracks which autocomplete item is highlighted for keyboard navigation (-1 = none)
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -219,17 +229,28 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         return;
       }
 
-      // Fast-Enter smart fallback: resolve company name via /api/search and screen top match
-      const searchRes = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`);
+      // Fast-Enter smart fallback: resolve company name or missing .BK suffix via /api/search-tickers
+      const searchRes = await fetch(
+        `/api/search-tickers?q=${encodeURIComponent(trimmed)}`
+      );
       if (searchRes.ok) {
         const searchData = await searchRes.json();
-        const topMatch = Array.isArray(searchData.results)
-          ? (searchData.results[0] as SearchSuggestion | undefined)
-          : undefined;
+        const results: TickerSearchItem[] = Array.isArray(searchData.results)
+          ? (searchData.results as TickerSearchItem[])
+          : [];
 
-        if (topMatch && topMatch.symbol.toUpperCase() !== symbol) {
+        // If user typed a raw ticker without a dot suffix (e.g. "PTT"), prefer a matching Thai .BK equity
+        const hasDotSuffix = symbol.includes(".");
+        const thaiMatch = !hasDotSuffix
+          ? results.find(
+              (item) => item.symbol.toUpperCase() === `${symbol}.BK`
+            ) ?? results.find((item) => item.symbol.toUpperCase().endsWith(".BK"))
+          : undefined;
+        const fallbackMatch = thaiMatch ?? results[0];
+
+        if (fallbackMatch && fallbackMatch.symbol.toUpperCase() !== symbol) {
           const retryRes = await fetch(
-            `/api/screen?ticker=${encodeURIComponent(topMatch.symbol)}`
+            `/api/screen?ticker=${encodeURIComponent(fallbackMatch.symbol)}`
           );
           const retryData = await retryRes.json();
 
@@ -273,12 +294,15 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          `/api/search-tickers?q=${encodeURIComponent(query)}`,
+          { signal: controller.signal }
+        );
         if (!res.ok) return;
         const data = await res.json();
-        const items = Array.isArray(data.results) ? (data.results as SearchSuggestion[]) : [];
+        const items = Array.isArray(data.results)
+          ? (data.results as TickerSearchItem[])
+          : [];
         setSuggestions(items);
         setShowSuggestions(items.length > 0);
         // Auto-highlight the top match unless the user already typed an exact ticker symbol
@@ -612,16 +636,25 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                           }`}
                         >
                           <div className="min-w-0">
-                            <div dir="ltr" className="font-mono text-xs font-semibold text-emerald-400">
+                            <span
+                              dir="ltr"
+                              className="inline-block rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-300"
+                            >
                               {item.symbol}
-                            </div>
-                            <div dir="ltr" className="inline-block max-w-full truncate text-xs text-slate-300">
-                              {item.name}
+                            </span>
+                            <div
+                              dir="ltr"
+                              className="mt-1 max-w-full truncate text-xs text-slate-300"
+                            >
+                              {item.longname || item.shortname}
                             </div>
                           </div>
-                          {item.exchange && (
-                            <span dir="ltr" className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
-                              {item.exchange}
+                          {(item.exchDisp || item.exchange) && (
+                            <span
+                              dir="ltr"
+                              className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300"
+                            >
+                              {item.exchDisp || item.exchange}
                             </span>
                           )}
                         </button>
@@ -639,6 +672,34 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               {isScreening ? t.liveLookupLoading : t.liveLookupButton}
             </button>
           </form>
+        </div>
+
+        {/* Helper text + one-click Asian/US Quick-Try Example Chips */}
+        <p className="mt-2.5 text-[11px] text-slate-400">
+          {t.liveLookupHelper}
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-slate-500">
+            {t.liveLookupQuickTry}
+          </span>
+          {QUICK_TRY_TICKERS.map((chip) => (
+            <button
+              key={chip.symbol}
+              type="button"
+              disabled={isScreening}
+              onClick={() => {
+                setLiveTicker(chip.symbol);
+                void screenLiveTicker(chip.symbol);
+              }}
+              dir="ltr"
+              className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950/80 px-2 py-1 font-mono text-[11px] text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span>{chip.symbol}</span>
+              <span className="rounded bg-slate-800 px-1 text-[9px] font-sans font-semibold text-slate-400">
+                {chip.market}
+              </span>
+            </button>
+          ))}
         </div>
 
         {/* Clean error banner when API key is missing or ticker lookup fails */}
@@ -1123,6 +1184,10 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                   {alertSubmitting ? t.alertSubmitting : t.alertButton}
                 </button>
               </form>
+
+              <p className="mt-2 text-[11px] text-slate-500">
+                {t.alertBetaNote}
+              </p>
 
               {alertSuccess && (
                 <p className="mt-2 text-xs text-emerald-400">{alertSuccess}</p>

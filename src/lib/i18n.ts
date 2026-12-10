@@ -25,6 +25,8 @@ export interface TranslationDictionary {
   liveLookupLoading: string;
   liveLookupErrorGeneric: string;
   liveLookupErrorNetwork: string;
+  liveLookupHelper: string;
+  liveLookupQuickTry: string;
   suggestionsAria: string;
 
   // Shariah Standard Bar
@@ -115,6 +117,7 @@ export interface TranslationDictionary {
   alertSubmitting: string;
   alertSuccessMessage: string;
   alertErrorGeneric: string;
+  alertBetaNote: string;
 
   // Floating Compare Bar & CompareModal
   compareBarBadge: string;
@@ -203,6 +206,9 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     liveLookupErrorGeneric: "Could not screen that ticker.",
     liveLookupErrorNetwork:
       "Network error while contacting /api/screen. Please try again.",
+    liveLookupHelper:
+      "No need to memorize suffixes like .BK, .HK, or .VN — search by company name or ticker.",
+    liveLookupQuickTry: "Quick try:",
     suggestionsAria: "Company suggestions",
 
     shariahStandardTitle: "Shariah Standard",
@@ -295,6 +301,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "Alert saved! We will email you if this stock's Shariah status changes.",
     alertErrorGeneric:
       "Could not save alert. Please check your email and try again.",
+    alertBetaNote:
+      "Beta: Alerts are saved and queued in our database while custom-domain email delivery rolls out.",
 
     compareBarBadge: "Compare",
     compareBarSelectMore: "Select 1 more",
@@ -386,6 +394,9 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     liveLookupErrorGeneric: "ไม่สามารถคัดกรองหุ้นนี้ได้",
     liveLookupErrorNetwork:
       "เกิดข้อผิดพลาดเครือข่ายขณะเชื่อมต่อ /api/screen กรุณาลองใหม่อีกครั้ง",
+    liveLookupHelper:
+      "ไม่ต้องจำนามสกุลหุ้นอย่าง .BK, .HK หรือ .VN — พิมพ์ชื่อบริษัทหรือชื่อย่อหุ้นได้เลย",
+    liveLookupQuickTry: "ลองค้นหาด่วน:",
     suggestionsAria: "รายชื่อบริษัทที่แนะนำ",
 
     shariahStandardTitle: "มาตรฐานชารีอะห์",
@@ -475,6 +486,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "บันทึกการแจ้งเตือนแล้ว! เราจะส่งอีเมลหากสถานะชารีอะห์ของหุ้นนี้เปลี่ยนไป",
     alertErrorGeneric:
       "ไม่สามารถบันทึกการแจ้งเตือนได้ กรุณาตรวจสอบอีเมลแล้วลองใหม่",
+    alertBetaNote:
+      "เบต้า: ระบบบันทึกและจัดคิวการแจ้งเตือนไว้ในฐานข้อมูลแล้ว ระหว่างที่กำลังเปิดใช้งานการส่งอีเมลผ่านโดเมนหลัก",
 
     compareBarBadge: "เปรียบเทียบหุ้น",
     compareBarSelectMore: "เลือกเพิ่มอีก 1 หุ้น",
@@ -565,6 +578,9 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     liveLookupErrorGeneric: "تعذر فحص هذا السهم.",
     liveLookupErrorNetwork:
       "خطأ في الشبكة أثناء الاتصال بـ /api/screen. يرجى المحاولة مرة أخرى.",
+    liveLookupHelper:
+      "لا حاجة لحفظ لواحق مثل .BK أو .HK أو .VN — ابحث باسم الشركة أو رمز السهم مباشرة.",
+    liveLookupQuickTry: "جرّب سريعاً:",
     suggestionsAria: "اقتراحات الشركات",
 
     shariahStandardTitle: "المعيار الشرعي",
@@ -654,6 +670,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "تم حفظ التنبيه! سنرسل لك بريداً إلكترونياً إذا تغيّر الحكم الشرعي لهذا السهم.",
     alertErrorGeneric:
       "تعذر حفظ التنبيه. يرجى التحقق من بريدك الإلكتروني والمحاولة مرة أخرى.",
+    alertBetaNote:
+      "نسخة تجريبية: يتم حفظ التنبيهات وجدولتها في قاعدة البيانات أثناء تفعيل إرسال البريد عبر النطاق المخصص.",
 
     compareBarBadge: "مقارنة الأسهم",
     compareBarSelectMore: "اختر سهماً آخر",

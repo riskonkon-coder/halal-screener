@@ -1,0 +1,128 @@
+import { NextRequest, NextResponse } from "next/server";
+import YahooFinance from "yahoo-finance2";
+
+// Instantiate the Yahoo Finance client once on the server
+const yahooFinance = new YahooFinance();
+
+export interface TickerSearchItem {
+  symbol: string;
+  shortname: string;
+  longname: string;
+  exchange: string;
+  exchDisp: string;
+}
+
+// Lightweight 5-minute in-memory cache to reduce Yahoo Finance rate-limit pressure
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const searchCache = new Map<
+  string,
+  { expiresAt: number; results: TickerSearchItem[] }
+>();
+
+// Normalizes raw Yahoo Finance exchange codes/names into clean country/exchange badges
+function normalizeExchangeLabel(
+  symbol: string,
+  exchange: string,
+  exchDisp: string
+): string {
+  const upperSymbol = symbol.toUpperCase();
+  const upperExch = exchange.toUpperCase();
+  const lowerDisp = exchDisp.toLowerCase();
+
+  if (
+    upperExch === "SET" ||
+    lowerDisp.includes("bangkok") ||
+    upperSymbol.endsWith(".BK")
+  ) {
+    return "TH";
+  }
+  if (
+    upperExch === "HKG" ||
+    lowerDisp.includes("hong kong") ||
+    upperSymbol.endsWith(".HK")
+  ) {
+    return "HK";
+  }
+  if (
+    upperExch === "VNM" ||
+    lowerDisp.includes("vietnam") ||
+    lowerDisp.includes("ho chi minh") ||
+    lowerDisp.includes("hanoi") ||
+    upperSymbol.endsWith(".VN")
+  ) {
+    return "VN";
+  }
+  if (
+    ["NMS", "NGM", "NCM", "NYQ", "ASE", "PCX", "BTS"].includes(upperExch) ||
+    lowerDisp.includes("nasdaq") ||
+    lowerDisp.includes("nyse")
+  ) {
+    return "US";
+  }
+
+  return exchDisp || exchange || "";
+}
+
+// GET /api/search-tickers?q=<query> — live equity & ETF autocomplete via Yahoo Finance
+export async function GET(request: NextRequest) {
+  const rawQuery = request.nextUrl.searchParams.get("q") ?? "";
+  const query = rawQuery.trim().slice(0, 40);
+
+  // Require at least 2 characters to avoid noisy results and wasted API calls
+  if (query.length < 2) {
+    return NextResponse.json({ results: [] });
+  }
+
+  // Return cached results if still fresh
+  const cacheKey = query.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return NextResponse.json({ results: cached.results });
+  }
+
+  try {
+    const searchResult = await yahooFinance.search(query, {
+      quotesCount: 8,
+      newsCount: 0,
+    });
+
+    // Keep only equities and ETFs, mapped to a clean, predictable shape
+    const results: TickerSearchItem[] = (searchResult.quotes ?? [])
+      .filter(
+        (quote) =>
+          "quoteType" in quote &&
+          (quote.quoteType === "EQUITY" || quote.quoteType === "ETF") &&
+          "symbol" in quote &&
+          typeof quote.symbol === "string"
+      )
+      .map((quote) => {
+        const q = quote as {
+          symbol: string;
+          shortname?: string;
+          longname?: string;
+          exchange?: string;
+          exchDisp?: string;
+        };
+        const exchange = q.exchange ?? "";
+        const rawExchDisp = q.exchDisp ?? "";
+        return {
+          symbol: q.symbol,
+          shortname: q.shortname ?? q.longname ?? q.symbol,
+          longname: q.longname ?? q.shortname ?? q.symbol,
+          exchange,
+          exchDisp: normalizeExchangeLabel(q.symbol, exchange, rawExchDisp),
+        };
+      });
+
+    // Store in the 5-minute in-memory cache
+    searchCache.set(cacheKey, {
+      expiresAt: Date.now() + CACHE_TTL_MS,
+      results,
+    });
+
+    return NextResponse.json({ results });
+  } catch {
+    // Return an empty list safely so autocomplete never breaks the UI
+    return NextResponse.json({ results: [] });
+  }
+}
