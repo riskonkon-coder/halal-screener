@@ -212,6 +212,12 @@ export interface ZakatCalculatorContent {
   nisabSilverOption: string;
   pricePerGramGold: string;
   pricePerGramSilver: string;
+  thaiGoldModeLabel: string;
+  thaiGold965Option: string;
+  thaiGold9999Option: string;
+  thaiGoldBahtPriceLabel: string;
+  thaiGoldPureRateNote: string;
+  thaiGoldNisabBahtUnit: string;
   calendarLabel: string;
   calendarLunar: string;
   calendarSolar: string;
@@ -233,11 +239,16 @@ export interface ZakatCalculatorContent {
   zakatableAmountShort: string;
   removeRowAria: string;
   noStocksNote: string;
+  fxBoxTitle: string;
+  fxConvertedShort: string;
 
   // Step 3: Other Assets & Liabilities
   step3Title: string;
   cashLabel: string;
   goldSilverLabel: string;
+  thaiGoldWeightHelperLabel: string;
+  thaiGoldBahtUnit: string;
+  thaiGoldSalungUnit: string;
   inventoryCryptoLabel: string;
   debtsLabel: string;
 
@@ -639,6 +650,12 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       nisabSilverOption: "Silver (595g)",
       pricePerGramGold: "Gold Price / Gram",
       pricePerGramSilver: "Silver Price / Gram",
+      thaiGoldModeLabel: "Thai Gold Weight Mode",
+      thaiGold965Option: "Thai Gold 96.5% (Baht)",
+      thaiGold9999Option: "Pure Gold 99.99% (Gram)",
+      thaiGoldBahtPriceLabel: "1 Baht Gold Bar Price (96.5%)",
+      thaiGoldPureRateNote: "24K Pure Gold",
+      thaiGoldNisabBahtUnit: "Baht (96.5% Gold)",
       calendarLabel: "Hawl (Year) Basis",
       calendarLunar: "Lunar / Hijri (2.5%)",
       calendarSolar: "Solar / Gregorian (2.577%)",
@@ -660,10 +677,15 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       zakatableAmountShort: "Zakatable",
       removeRowAria: "Remove stock row",
       noStocksNote: "No stocks added yet. Click 'Import from My Portfolio' or '+ Add Stock'.",
+      fxBoxTitle: "Auto FX Conversion (Editable)",
+      fxConvertedShort: "Converted",
 
       step3Title: "3. Other Zakatable Assets & Short-Term Liabilities",
       cashLabel: "Cash & Bank Savings",
       goldSilverLabel: "Gold & Silver Value",
+      thaiGoldWeightHelperLabel: "Quick Thai Gold 96.5% Weight Helper",
+      thaiGoldBahtUnit: "Baht",
+      thaiGoldSalungUnit: "Salung (¼ Baht)",
       inventoryCryptoLabel: "Business Inventory / Crypto",
       debtsLabel: "Minus: Short-Term Due Debts",
 
@@ -981,6 +1003,12 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       nisabSilverOption: "เงิน (595 กรัม)",
       pricePerGramGold: "ราคาทองคำ / กรัม",
       pricePerGramSilver: "ราคาเงิน / กรัม",
+      thaiGoldModeLabel: "รูปแบบราคาทองคำ (THB)",
+      thaiGold965Option: "ทองแท่งไทย 96.5% (บาท)",
+      thaiGold9999Option: "ทองคำบริสุทธิ์ 99.99% (กรัม)",
+      thaiGoldBahtPriceLabel: "ราคาทองแท่ง 96.5% ต่อ 1 บาท",
+      thaiGoldPureRateNote: "ทองคำบริสุทธิ์ 24K",
+      thaiGoldNisabBahtUnit: "บาททอง 96.5%",
       calendarLabel: "ฐานปีฮาวล์ (Hawl)",
       calendarLunar: "ปีจันทรคติ / ฮิจเราะห์ (2.5%)",
       calendarSolar: "ปีสุริยคติ / สากล (2.577%)",
@@ -1002,10 +1030,15 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       zakatableAmountShort: "ฐานซะกาต",
       removeRowAria: "ลบรายการหุ้น",
       noStocksNote: "ยังไม่มีรายการหุ้น คลิก 'นำเข้าจากพอร์ตของฉัน' หรือ '+ เพิ่มหุ้น'",
+      fxBoxTitle: "อัตราแลกเปลี่ยนอัตโนมัติ (แก้ไขได้)",
+      fxConvertedShort: "แปลงเป็น",
 
       step3Title: "3. สินทรัพย์ซะกาตอื่น ๆ และหนี้สินระยะสั้น",
       cashLabel: "เงินสดและเงินฝากธนาคาร",
       goldSilverLabel: "มูลค่าทองคำและเงิน",
+      thaiGoldWeightHelperLabel: "ตัวช่วยคำนวณน้ำหนักทองไทย 96.5%",
+      thaiGoldBahtUnit: "บาท",
+      thaiGoldSalungUnit: "สลึง (¼ บาท)",
       inventoryCryptoLabel: "สินค้าคงคลังธุรกิจ / คริปโต",
       debtsLabel: "หัก: หนี้สินระยะสั้นที่ถึงกำหนดชำระ",
 
@@ -1322,6 +1355,12 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       nisabSilverOption: "الفضة (595 جرام)",
       pricePerGramGold: "سعر جرام الذهب",
       pricePerGramSilver: "سعر جرام الفضة",
+      thaiGoldModeLabel: "وضع وزن الذهب التايلندي",
+      thaiGold965Option: "ذهب تايلندي 96.5% (بات)",
+      thaiGold9999Option: "ذهب خالص 99.99% (جرام)",
+      thaiGoldBahtPriceLabel: "سعر سبيكة 1 بات ذهب (96.5%)",
+      thaiGoldPureRateNote: "ذهب خالص عيار 24",
+      thaiGoldNisabBahtUnit: "بات ذهب 96.5%",
       calendarLabel: "أساس الحول (السنة)",
       calendarLunar: "السنة الهجرية / القمرية (2.5%)",
       calendarSolar: "السنة الميلادية / الشمسية (2.577%)",
@@ -1343,10 +1382,15 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       zakatableAmountShort: "الوعاء الزكوي",
       removeRowAria: "حذف السهم",
       noStocksNote: "لم تُضف أي أسهم بعد. انقر على 'استيراد من محفظتي' أو '+ إضافة سهم'.",
+      fxBoxTitle: "تحويل العملات التلقائي (قابل للتعديل)",
+      fxConvertedShort: "المحول",
 
       step3Title: "3. الأصول الزكوية الأخرى والالتزامات قصيرة الأجل",
       cashLabel: "النقد والمدخرات البنكية",
       goldSilverLabel: "قيمة الذهب والفضة",
+      thaiGoldWeightHelperLabel: "مساعد حساب وزن الذهب التايلندي 96.5%",
+      thaiGoldBahtUnit: "بات",
+      thaiGoldSalungUnit: "سالونغ (¼ بات)",
       inventoryCryptoLabel: "عروض التجارة / الأصول الرقمية",
       debtsLabel: "يُخصم: الديون الحالة قصيرة الأجل",
 

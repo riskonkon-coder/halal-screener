@@ -6,6 +6,7 @@ import type { PortfolioHolding } from "./PortfolioScanner";
 
 type ZakatCurrency = "THB" | "USD" | "SAR";
 type NisabStandard = "gold" | "silver";
+type ThaiGoldMode = "thai965" | "pure9999";
 type CalendarBasis = "lunar" | "solar";
 type StockHoldingIntent = "trading" | "longTerm" | "companyPays";
 
@@ -13,6 +14,7 @@ interface ZakatStockEntry {
   id: string;
   ticker: string;
   marketValue: string;
+  sourceCurrency: ZakatCurrency; // Native currency of the stock's market value
   intent: StockHoldingIntent;
   zakatablePct: string; // Used when intent === "longTerm" (default 30%)
 }
@@ -36,11 +38,27 @@ const CURRENCY_SYMBOLS: Record<ZakatCurrency, string> = {
   SAR: "SAR ",
 };
 
-// AAOIFI Standard No. 35 constants
+// AAOIFI Standard No. 35 & Thai Gold 96.5% constants
 const GOLD_NISAB_GRAMS = 85;
 const SILVER_NISAB_GRAMS = 595;
+// 1 Baht of 96.5% Thai gold bar = 15.244g * 0.965 = 14.71046g pure 24K gold
+const THAI_GOLD_PURE_GRAMS_PER_BAHT = 14.71046;
+const DEFAULT_THAI_GOLD_BAHT_PRICE = 43000;
+const THAI_GOLD_NISAB_BAHT = GOLD_NISAB_GRAMS / THAI_GOLD_PURE_GRAMS_PER_BAHT; // ≈ 5.78 Baht
 const LUNAR_ZAKAT_RATE = 0.025; // 2.5%
 const SOLAR_ZAKAT_RATE = 0.02577; // 2.577%
+
+// Default editable FX rates (per 1 USD)
+const DEFAULT_USD_TO_THB = "34.50";
+const DEFAULT_USD_TO_SAR = "3.75";
+
+// Detects a stock's native currency from its exchange suffix
+function detectTickerCurrency(ticker: string): ZakatCurrency {
+  const upper = ticker.trim().toUpperCase();
+  if (upper.endsWith(".BK")) return "THB";
+  if (upper.endsWith(".SR")) return "SAR";
+  return "USD";
+}
 
 interface ZakatCalculatorModalProps {
   locale: Locale;
@@ -67,6 +85,10 @@ export default function ZakatCalculatorModal({
     locale === "th" ? "THB" : locale === "ar" ? "SAR" : "USD"
   );
   const [nisabStandard, setNisabStandard] = useState<NisabStandard>("gold");
+  const [thaiGoldMode, setThaiGoldMode] = useState<ThaiGoldMode>("thai965");
+  const [thaiGoldBahtPrice, setThaiGoldBahtPrice] = useState<string>(
+    String(DEFAULT_THAI_GOLD_BAHT_PRICE)
+  );
   const [pricePerGram, setPricePerGram] = useState<string>(
     String(
       DEFAULT_GOLD_PRICE_PER_GRAM[
@@ -76,13 +98,17 @@ export default function ZakatCalculatorModal({
   );
   const [calendarBasis, setCalendarBasis] = useState<CalendarBasis>("lunar");
 
-  // Step 2: Stock Zakat entries
+  // Step 2: Stock Zakat entries & editable FX rates
   const [stockEntries, setStockEntries] = useState<ZakatStockEntry[]>([]);
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [usdToThb, setUsdToThb] = useState<string>(DEFAULT_USD_TO_THB);
+  const [usdToSar, setUsdToSar] = useState<string>(DEFAULT_USD_TO_SAR);
 
   // Step 3: Other Zakatable Assets & Short-Term Liabilities
   const [cashSavings, setCashSavings] = useState("");
   const [goldSilverValue, setGoldSilverValue] = useState("");
+  const [thaiGoldBahtWeight, setThaiGoldBahtWeight] = useState("");
+  const [thaiGoldSalungWeight, setThaiGoldSalungWeight] = useState("");
   const [inventoryCrypto, setInventoryCrypto] = useState("");
   const [shortTermDebts, setShortTermDebts] = useState("");
 
@@ -125,6 +151,7 @@ export default function ZakatCalculatorModal({
       id: `pf-${holding.stock.ticker}-${idx}`,
       ticker: holding.stock.ticker,
       marketValue: String(holding.amount),
+      sourceCurrency: detectTickerCurrency(holding.stock.ticker),
       intent: "longTerm",
       zakatablePct: "30",
     }));
@@ -141,6 +168,7 @@ export default function ZakatCalculatorModal({
         id: `manual-${Date.now()}-${prev.length}`,
         ticker: "",
         marketValue: "",
+        sourceCurrency: currency,
         intent: "longTerm",
         zakatablePct: "30",
       },
@@ -167,9 +195,49 @@ export default function ZakatCalculatorModal({
     setStockEntries((prev) => prev.filter((row) => row.id !== id));
   }
 
-  // Computes the zakatable portion of a single stock entry
+  // Converts an amount from one currency to the selected Zakat currency
+  function convertCurrency(
+    amount: number,
+    from: ZakatCurrency,
+    to: ZakatCurrency
+  ): number {
+    if (from === to || amount === 0) return amount;
+    const rateThb = parseAmount(usdToThb) || Number(DEFAULT_USD_TO_THB);
+    const rateSar = parseAmount(usdToSar) || Number(DEFAULT_USD_TO_SAR);
+
+    // First normalize to USD, then convert to target currency
+    const inUsd =
+      from === "USD" ? amount : from === "THB" ? amount / rateThb : amount / rateSar;
+    if (to === "USD") return inUsd;
+    if (to === "THB") return inUsd * rateThb;
+    return inUsd * rateSar;
+  }
+
+  // Updates THB Gold & Silver value automatically when Thai gold Baht/Salung weights change
+  function handleThaiGoldWeightChange(nextBaht: string, nextSalung: string) {
+    setThaiGoldBahtWeight(nextBaht);
+    setThaiGoldSalungWeight(nextSalung);
+    const totalBaht = parseAmount(nextBaht) + parseAmount(nextSalung) / 4;
+    const bahtPrice = parseAmount(thaiGoldBahtPrice);
+    if (totalBaht > 0 && bahtPrice > 0) {
+      setGoldSilverValue((totalBaht * bahtPrice).toFixed(2));
+    } else if (!nextBaht && !nextSalung) {
+      setGoldSilverValue("");
+    }
+  }
+
+  // Computes the converted market value of a single stock entry in the active Zakat currency
+  function getStockConvertedValue(entry: ZakatStockEntry): number {
+    return convertCurrency(
+      parseAmount(entry.marketValue),
+      entry.sourceCurrency,
+      currency
+    );
+  }
+
+  // Computes the zakatable portion of a single stock entry (in the active Zakat currency)
   function getStockZakatableAmount(entry: ZakatStockEntry): number {
-    const value = parseAmount(entry.marketValue);
+    const value = getStockConvertedValue(entry);
     if (entry.intent === "trading") return value;
     if (entry.intent === "companyPays") return 0;
     const pct = Math.min(100, Math.max(0, parseAmount(entry.zakatablePct)));
@@ -177,11 +245,27 @@ export default function ZakatCalculatorModal({
   }
 
   // --- Calculations ---
-  const unitPrice = parseAmount(pricePerGram);
+  const isThai965Mode =
+    currency === "THB" && nisabStandard === "gold" && thaiGoldMode === "thai965";
+  // Convert 1-Baht 96.5% gold bar price to 24K pure gold price per gram
+  const thaiPureGramPrice =
+    parseAmount(thaiGoldBahtPrice) / THAI_GOLD_PURE_GRAMS_PER_BAHT;
+  const unitPrice = isThai965Mode ? thaiPureGramPrice : parseAmount(pricePerGram);
   const nisabThreshold =
     nisabStandard === "gold"
       ? GOLD_NISAB_GRAMS * unitPrice
       : SILVER_NISAB_GRAMS * unitPrice;
+
+  // Check whether any stock row uses a currency different from the selected Zakat currency
+  const hasForeignStocks = stockEntries.some(
+    (entry) => entry.sourceCurrency !== currency
+  );
+  const needsThbRate =
+    hasForeignStocks &&
+    (currency === "THB" || stockEntries.some((e) => e.sourceCurrency === "THB"));
+  const needsSarRate =
+    hasForeignStocks &&
+    (currency === "SAR" || stockEntries.some((e) => e.sourceCurrency === "SAR"));
 
   const totalStocksZakatable = stockEntries.reduce(
     (sum, entry) => sum + getStockZakatableAmount(entry),
@@ -276,22 +360,84 @@ export default function ZakatCalculatorModal({
                 </div>
               </div>
 
-              {/* Editable Gold / Silver price per gram */}
+              {/* Editable Gold / Silver price input (supports Thai 96.5% Baht weight when THB + Gold) */}
               <div>
-                <label className="mb-1.5 block text-[11px] font-medium text-slate-400">
-                  {nisabStandard === "gold"
-                    ? z.pricePerGramGold
-                    : z.pricePerGramSilver}{" "}
-                  ({currency})
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={pricePerGram}
-                  onChange={(e) => setPricePerGram(e.target.value)}
-                  className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
-                />
+                {currency === "THB" && nisabStandard === "gold" && (
+                  <div className="mb-2">
+                    <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      {z.thaiGoldModeLabel}
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setThaiGoldMode("thai965")}
+                        className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+                          thaiGoldMode === "thai965"
+                            ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
+                            : "border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        {z.thaiGold965Option}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setThaiGoldMode("pure9999")}
+                        className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+                          thaiGoldMode === "pure9999"
+                            ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                            : "border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        {z.thaiGold9999Option}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {isThai965Mode ? (
+                  <>
+                    <label className="mb-1.5 block text-[11px] font-medium text-slate-400">
+                      {z.thaiGoldBahtPriceLabel} (THB)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={thaiGoldBahtPrice}
+                      onChange={(e) => setThaiGoldBahtPrice(e.target.value)}
+                      className="w-full rounded-lg border border-amber-500/40 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-amber-400"
+                    />
+                    <p className="mt-1.5 text-[11px] text-amber-300/90">
+                      {z.thaiGoldPureRateNote}:{" "}
+                      <span dir="ltr" className="font-mono font-semibold">
+                        {formatMoney(thaiPureGramPrice)}/g
+                      </span>{" "}
+                      · 85g Nisab:{" "}
+                      <span dir="ltr" className="font-mono font-semibold">
+                        {formatMoney(nisabThreshold)}
+                      </span>{" "}
+                      (≈ {THAI_GOLD_NISAB_BAHT.toFixed(2)}{" "}
+                      {z.thaiGoldNisabBahtUnit})
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <label className="mb-1.5 block text-[11px] font-medium text-slate-400">
+                      {nisabStandard === "gold"
+                        ? z.pricePerGramGold
+                        : z.pricePerGramSilver}{" "}
+                      ({currency})
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={pricePerGram}
+                      onChange={(e) => setPricePerGram(e.target.value)}
+                      className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
+                    />
+                  </>
+                )}
               </div>
 
               {/* Nisab Standard toggle: Gold 85g vs Silver 595g */}
@@ -393,6 +539,47 @@ export default function ZakatCalculatorModal({
               </p>
             )}
 
+            {/* Editable FX Rate bar shown whenever imported/added stocks differ from active Zakat currency */}
+            {hasForeignStocks && (
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                <span className="font-semibold">{z.fxBoxTitle}:</span>
+                {needsThbRate && (
+                  <label
+                    dir="ltr"
+                    className="inline-flex items-center gap-1.5 font-mono"
+                  >
+                    <span>1 USD =</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={usdToThb}
+                      onChange={(e) => setUsdToThb(e.target.value)}
+                      className="w-20 rounded border border-amber-500/40 bg-slate-950 px-2 py-0.5 text-xs text-amber-100 outline-none focus:border-amber-400"
+                    />
+                    <span>THB</span>
+                  </label>
+                )}
+                {needsSarRate && (
+                  <label
+                    dir="ltr"
+                    className="inline-flex items-center gap-1.5 font-mono"
+                  >
+                    <span>1 USD =</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={usdToSar}
+                      onChange={(e) => setUsdToSar(e.target.value)}
+                      className="w-20 rounded border border-amber-500/40 bg-slate-950 px-2 py-0.5 text-xs text-amber-100 outline-none focus:border-amber-400"
+                    />
+                    <span>SAR</span>
+                  </label>
+                )}
+              </div>
+            )}
+
             {/* Global holding intent quick-apply buttons when 1+ stocks exist */}
             {stockEntries.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -428,7 +615,9 @@ export default function ZakatCalculatorModal({
             ) : (
               <div className="space-y-2.5">
                 {stockEntries.map((entry) => {
+                  const rowConverted = getStockConvertedValue(entry);
                   const rowZakatable = getStockZakatableAmount(entry);
+                  const isForeignRow = entry.sourceCurrency !== currency;
                   return (
                     <div
                       key={entry.id}
@@ -457,9 +646,25 @@ export default function ZakatCalculatorModal({
                               marketValue: e.target.value,
                             })
                           }
-                          placeholder={`${z.stockValuePlaceholder} (${currency})`}
+                          placeholder={`${z.stockValuePlaceholder} (${entry.sourceCurrency})`}
                           className="min-w-[130px] flex-1 rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
                         />
+                        {/* Per-row currency selector so USD/THB/SAR values are never mixed raw */}
+                        <select
+                          dir="ltr"
+                          value={entry.sourceCurrency}
+                          onChange={(e) =>
+                            handleUpdateStockRow(entry.id, {
+                              sourceCurrency: e.target.value as ZakatCurrency,
+                            })
+                          }
+                          aria-label={z.currencyLabel}
+                          className="rounded-md border border-slate-800 bg-slate-950 px-2 py-1.5 font-mono text-xs font-semibold text-amber-300 outline-none focus:border-emerald-500/60"
+                        >
+                          <option value="USD">USD</option>
+                          <option value="THB">THB</option>
+                          <option value="SAR">SAR</option>
+                        </select>
                         <button
                           type="button"
                           onClick={() => handleRemoveStockRow(entry.id)}
@@ -469,6 +674,20 @@ export default function ZakatCalculatorModal({
                           ✕
                         </button>
                       </div>
+
+                      {isForeignRow && parseAmount(entry.marketValue) > 0 && (
+                        <div className="text-[11px] text-amber-300/90">
+                          {z.fxConvertedShort}:{" "}
+                          <span dir="ltr" className="inline-block font-mono">
+                            {CURRENCY_SYMBOLS[entry.sourceCurrency]}
+                            {parseAmount(entry.marketValue).toLocaleString("en-US", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}{" "}
+                            → {formatMoney(rowConverted)}
+                          </span>
+                        </div>
+                      )}
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <select
@@ -555,6 +774,51 @@ export default function ZakatCalculatorModal({
                   placeholder="0"
                   className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
                 />
+
+                {/* Optional Thai Gold 96.5% Baht & Salung weight helper (1 Baht = 4 Salung) */}
+                {currency === "THB" && (
+                  <div className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/5 p-2">
+                    <div className="mb-1.5 text-[10px] font-medium text-amber-300/90">
+                      {z.thaiGoldWeightHelperLabel}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={thaiGoldBahtWeight}
+                          onChange={(e) =>
+                            handleThaiGoldWeightChange(
+                              e.target.value,
+                              thaiGoldSalungWeight
+                            )
+                          }
+                          placeholder="0"
+                          className="w-full rounded border border-slate-800 bg-slate-950 px-2 py-1 text-xs text-slate-100 outline-none focus:border-amber-400/60"
+                        />
+                        <span className="shrink-0">{z.thaiGoldBahtUnit}</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={thaiGoldSalungWeight}
+                          onChange={(e) =>
+                            handleThaiGoldWeightChange(
+                              thaiGoldBahtWeight,
+                              e.target.value
+                            )
+                          }
+                          placeholder="0"
+                          className="w-full rounded border border-slate-800 bg-slate-950 px-2 py-1 text-xs text-slate-100 outline-none focus:border-amber-400/60"
+                        />
+                        <span className="shrink-0">{z.thaiGoldSalungUnit}</span>
+                      </label>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -653,6 +917,11 @@ export default function ZakatCalculatorModal({
                 >
                   {formatMoney(nisabThreshold)}
                 </div>
+                {currency === "THB" && nisabStandard === "gold" && (
+                  <div className="mt-0.5 text-[10px] text-amber-300/80">
+                    ≈ {THAI_GOLD_NISAB_BAHT.toFixed(2)} {z.thaiGoldNisabBahtUnit}
+                  </div>
+                )}
               </div>
             </div>
 
