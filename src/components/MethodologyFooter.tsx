@@ -74,6 +74,12 @@ export default function MethodologyFooter({
           </p>
         </div>
       </div>
+
+      {/* Subtle Mizan Invest brand bar */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-4 text-[11px] text-slate-500">
+        <span className="font-medium text-slate-400">Mizan Invest</span>
+        <span>AAOIFI • DJIM • Strict Shariah Screening</span>
+      </div>
     </footer>
   );
 }

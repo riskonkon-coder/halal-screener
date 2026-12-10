@@ -20,10 +20,13 @@ export const metadata: Metadata = {
         ? `https://${process.env.VERCEL_URL}`
         : "http://localhost:3000")
   ),
-  title: "Global Halal Stock Screener | AAOIFI, DJIM & Shariah Screening",
+  title: "Mizan Invest — Global Halal Stock Screener & Zakat Calculator",
   description:
-    "Screen global, US, and Thai SET (.BK) equities for Shariah compliance using AAOIFI, DJIM, and Strict standards with Portfolio Scanner and Tathir purification.",
+    "Mizan Invest: คัดกรองหุ้นฮาลาล (US, Global & Thai SET .BK) ตามมาตรฐาน AAOIFI, DJIM, Strict พร้อมระบบสแกนพอร์ตและคำนวณซะกาต (Shariah Zakat Calculator & Tathir Purification).",
   keywords: [
+    "Mizan Invest",
+    "คัดกรองหุ้นฮาลาล",
+    "คำนวณซะกาต",
     "Halal Stock Screener",
     "Shariah compliant stocks",
     "AAOIFI Standard 21",
@@ -34,23 +37,22 @@ export const metadata: Metadata = {
     "หุ้นอเมริกาฮาลาล",
     "หุ้นไทยฮาลาล",
     "คัดกรองหุ้นฮะลาล",
-    "Amana / AAOIFI",
     "فاحص الأسهم الحلال",
   ],
   openGraph: {
-    title: "Global Halal Stock Screener",
+    title: "Mizan Invest — Global Halal Stock Screener & Zakat Calculator",
     description:
-      "AAOIFI • DJIM • Strict Shariah Screening + Portfolio Scanner for US, Global & Thai SET (.BK) equities.",
+      "Mizan Invest — คัดกรองหุ้นฮาลาล (AAOIFI • DJIM • Strict) และคำนวณซะกาตสำหรับหุ้นสหรัฐฯ หุ้นทั่วโลก และหุ้นไทย (.BK)",
     type: "website",
-    siteName: "Global Halal Stock Screener",
+    siteName: "Mizan Invest",
     locale: "en_US",
     alternateLocale: ["th_TH", "ar_SA"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Global Halal Stock Screener",
+    title: "Mizan Invest — Global Halal Stock Screener & Zakat Calculator",
     description:
-      "AAOIFI • DJIM • Strict Shariah Screening + Portfolio Scanner for US, Global & Thai SET (.BK) equities.",
+      "Mizan Invest — คัดกรองหุ้นฮาลาล (AAOIFI • DJIM • Strict) และคำนวณซะกาตสำหรับหุ้นสหรัฐฯ หุ้นทั่วโลก และหุ้นไทย (.BK)",
   },
 };
 

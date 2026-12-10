@@ -39,7 +39,7 @@ export async function sendStatusAlertEmail(
 
   const from =
     process.env.ALERT_FROM_EMAIL ||
-    "Global Halal Screener <onboarding@resend.dev>";
+    "Mizan Invest <onboarding@resend.dev>";
 
   const baseUrl = resolveBaseUrl(params.baseUrl);
   const viewStockUrl = `${baseUrl}/?ticker=${encodeURIComponent(params.ticker)}`;
@@ -51,7 +51,7 @@ export async function sendStatusAlertEmail(
 
   const isNowHalal = params.newStatus === "Halal";
   const statusBadgeColor = isNowHalal ? "#10b981" : "#f43f5e";
-  const subject = `[Halal Screener] ${params.ticker} status changed to ${params.newStatus} (${params.standard})`;
+  const subject = `[Mizan Invest] ${params.ticker} status changed to ${params.newStatus} (${params.standard})`;
 
   const html = `
 <!DOCTYPE html>
@@ -59,7 +59,7 @@ export async function sendStatusAlertEmail(
   <body style="margin:0;padding:24px;background-color:#09090b;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
     <div style="max-width:540px;margin:0 auto;background-color:#18181b;border:1px solid #27272a;border-radius:16px;padding:24px;">
       <p style="margin:0 0 8px 0;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#a1a1aa;">
-        Global Halal Stock Screener · Status Change Alert
+        Mizan Invest · Status Change Alert
       </p>
       <h1 style="margin:0 0 16px 0;font-size:22px;color:#ffffff;">
         ${params.ticker} (${params.stockName})
@@ -92,7 +92,7 @@ export async function sendStatusAlertEmail(
 
       <div style="margin-bottom:20px;">
         <a href="${viewStockUrl}" style="display:inline-block;background-color:#10b981;color:#09090b;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px;font-size:14px;">
-          View ${params.ticker} in Screener
+          View ${params.ticker} in Mizan Invest
         </a>
       </div>
 

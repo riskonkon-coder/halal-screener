@@ -8,17 +8,17 @@ function renderHtmlPage(title: string, message: string, status = 200): NextRespo
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${title} · Global Halal Stock Screener</title>
+    <title>${title} · Mizan Invest</title>
   </head>
   <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:24px;">
     <main style="max-width:440px;width:100%;background:#18181b;border:1px solid #27272a;border-radius:16px;padding:28px;text-align:center;">
       <p style="margin:0 0 8px 0;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#10b981;">
-        Global Halal Stock Screener
+        Mizan Invest
       </p>
       <h1 style="margin:0 0 12px 0;font-size:20px;color:#ffffff;">${title}</h1>
       <p style="margin:0 0 24px 0;font-size:14px;line-height:1.6;color:#a1a1aa;">${message}</p>
       <a href="/" style="display:inline-block;background:#10b981;color:#09090b;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px;font-size:14px;">
-        Back to Screener
+        Back to Mizan Invest
       </a>
     </main>
   </body>

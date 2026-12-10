@@ -517,9 +517,36 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
       {/* Page Header: title, subtitle, and compact language switcher */}
       <header className="mb-10 flex flex-col gap-4 border-b border-slate-800 pb-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            {t.appTitle}
-          </h1>
+          {/* Brand lockup: minimal emerald-and-slate Mizan (balance scale) emblem + title */}
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-gradient-to-br from-slate-900 to-emerald-950/90 shadow-sm shadow-emerald-950/50"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                className="h-6 w-6 text-emerald-400"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {/* Center pillar & base */}
+                <path d="M12 4v15" />
+                <path d="M8 19h8" />
+                {/* Balance beam */}
+                <path d="M5 7h14" />
+                {/* Left scale pan */}
+                <path d="M5 7l-2.5 5.5a3 3 0 0 0 5 0L5 7Z" />
+                {/* Right scale pan */}
+                <path d="M19 7l-2.5 5.5a3 3 0 0 0 5 0L19 7Z" />
+              </svg>
+            </span>
+            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              {t.appTitle}
+            </h1>
+          </div>
           <p className="mt-2 text-sm text-slate-400 sm:text-base">
             {t.appSubtitle}
           </p>

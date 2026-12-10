@@ -347,8 +347,8 @@ export interface ShariahGuideContent {
 
 export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
   en: {
-    appTitle: "Global Halal Stock Screener",
-    appSubtitle: "Simple Shariah compliance screening for global equities.",
+    appTitle: "Mizan Invest",
+    appSubtitle: "Global Halal Stock Screener & Shariah Zakat Calculator",
     languageLabel: "Select language",
 
     liveLookupTitle: "Live Global Ticker Lookup",
@@ -704,8 +704,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
   },
 
   th: {
-    appTitle: "เครื่องมือคัดกรองหุ้นฮะลาลระดับโลก",
-    appSubtitle: "คัดกรองความสอดคล้องตามหลักชารีอะห์สำหรับหุ้นทั่วโลกอย่างเข้าใจง่าย",
+    appTitle: "Mizan Invest",
+    appSubtitle: "คัดกรองหุ้นฮาลาลระดับโลกและคำนวณซะกาตตามมาตรฐานสากล",
     languageLabel: "เลือกภาษา",
 
     liveLookupTitle: "ค้นหาและคัดกรองหุ้นสดทั่วโลก",
@@ -1057,8 +1057,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
   },
 
   ar: {
-    appTitle: "فاحص الأسهم الحلال العالمي",
-    appSubtitle: "فحص مبسط لتوافق الأسهم العالمية مع الضوابط الشرعية.",
+    appTitle: "Mizan Invest | ميزان إنفست",
+    appSubtitle: "فاحص الأسهم الحلال العالمي وحاسبة الزكاة الشرعية",
     languageLabel: "اختر اللغة",
 
     liveLookupTitle: "الفحص المباشر للأسهم العالمية",

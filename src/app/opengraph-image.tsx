@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
 
 // Route segment metadata for Next.js Open Graph image generation
-export const alt = "Global Halal Stock Screener — AAOIFI, DJIM & Strict Shariah Screening";
+export const alt =
+  "Mizan Invest — Halal Stock Screening (AAOIFI • DJIM • Strict) & Zakat Calculator";
 export const size = {
   width: 1200,
   height: 630,
@@ -55,18 +56,49 @@ export default function OpenGraphImage() {
           </div>
         </div>
 
-        {/* Main headline & subtitle */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div
-            style={{
-              fontSize: "68px",
-              fontWeight: 800,
-              lineHeight: 1.08,
-              letterSpacing: "-0.02em",
-              color: "#ffffff",
-            }}
-          >
-            Global Halal Stock Screener
+        {/* Main brand lockup: Mizan balance scale mark + headline & subtitle */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+            <div
+              style={{
+                width: "84px",
+                height: "84px",
+                borderRadius: "22px",
+                background: "rgba(6, 78, 59, 0.65)",
+                border: "2px solid rgba(52, 211, 153, 0.5)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <svg
+                width="52"
+                height="52"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#34d399"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 4v15" />
+                <path d="M8 19h8" />
+                <path d="M5 7h14" />
+                <path d="M5 7l-2.5 5.5a3 3 0 0 0 5 0L5 7Z" />
+                <path d="M19 7l-2.5 5.5a3 3 0 0 0 5 0L19 7Z" />
+              </svg>
+            </div>
+            <div
+              style={{
+                fontSize: "76px",
+                fontWeight: 800,
+                lineHeight: 1.05,
+                letterSpacing: "-0.02em",
+                color: "#ffffff",
+              }}
+            >
+              Mizan Invest
+            </div>
           </div>
           <div
             style={{
@@ -76,7 +108,7 @@ export default function OpenGraphImage() {
               color: "#cbd5e1",
             }}
           >
-            AAOIFI • DJIM • Strict Shariah Screening + Portfolio Scanner
+            Halal Stock Screening (AAOIFI • DJIM • Strict) &amp; Zakat Calculator
           </div>
         </div>
 
