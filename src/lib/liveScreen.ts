@@ -124,11 +124,12 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
   }
 
   try {
-    // 1. Fetch company profile, market cap, financial ratios, and annual income history
+    // 1. Fetch company profile, market cap, key statistics, financial ratios, and annual income history
     const summary = await yahooFinance.quoteSummary(ticker, {
       modules: [
         "assetProfile",
         "summaryDetail",
+        "defaultKeyStatistics",
         "financialData",
         "price",
         "incomeStatementHistory",
@@ -137,6 +138,7 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
 
     const profile = summary.assetProfile;
     const detail = summary.summaryDetail;
+    const keyStats = summary.defaultKeyStatistics;
     const financial = summary.financialData;
     const price = summary.price;
     const incomeHistory = summary.incomeStatementHistory?.incomeStatementHistory;
@@ -229,7 +231,8 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
     const financials: StockFinancials = {
       marketCap: marketCap > 0 ? marketCap : undefined,
       peRatio: toFiniteNumber(detail?.trailingPE),
-      forwardPe: toFiniteNumber(detail?.forwardPE),
+      // Fallback to defaultKeyStatistics when summaryDetail.forwardPE is unavailable
+      forwardPe: toFiniteNumber(detail?.forwardPE ?? keyStats?.forwardPE),
       roePct: toFiniteNumber(financial?.returnOnEquity, 100),
       profitMarginPct: toFiniteNumber(financial?.profitMargins, 100),
       revenueGrowthPct: toFiniteNumber(financial?.revenueGrowth, 100),

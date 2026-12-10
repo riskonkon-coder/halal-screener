@@ -32,7 +32,7 @@ const PORTFOLIO_PAGE_COPY: Record<
     watchlistTab: "Watchlist",
     watchlistTitle: "Saved Watchlist",
     watchlistSubtitle:
-      "Stocks you are tracking (not yet owned). Watchlist items are never counted in Portfolio totals, Tathir, Hawl, or Zakat.",
+      "Stocks you are tracking (not yet owned). Watchlist items are never counted in Portfolio totals, Purification (Tathir), Hawl, or Zakat.",
     watchlistNote: "Interested only — not counted in Portfolio or Zakat",
     moveToPortfolio: "+ Move to Portfolio",
     removeWatchlist: "Remove",
@@ -43,7 +43,7 @@ const PORTFOLIO_PAGE_COPY: Record<
     watchlistTab: "รายการโปรด / Watchlist",
     watchlistTitle: "รายการหุ้นที่สนใจ (Watchlist)",
     watchlistSubtitle:
-      "หุ้นที่คุณติดตามไว้แต่ยังไม่ได้ซื้อ รายการโปรดจะไม่ถูกนำไปคำนวณรวมในมูลค่าพอร์ต ตัตฮีร ฮาวล์ หรือซะกาต",
+      "หุ้นที่คุณติดตามไว้แต่ยังไม่ได้ซื้อ รายการโปรดจะไม่ถูกนำไปคำนวณรวมในมูลค่าพอร์ต ตัตฮีร (Purification) ฮาวล์ หรือซะกาต",
     watchlistNote: "เฉพาะหุ้นที่สนใจ — ไม่นับรวมในพอร์ตหรือซะกาต",
     moveToPortfolio: "+ เพิ่มเข้าพอร์ต",
     removeWatchlist: "ลบออก",
@@ -54,7 +54,7 @@ const PORTFOLIO_PAGE_COPY: Record<
     watchlistTab: "قائمة المراقبة",
     watchlistTitle: "قائمة المراقبة المحفوظة",
     watchlistSubtitle:
-      "الأسهم التي تتابعها ولم تمتلكها بعد. لا تُحتسب أسهم قائمة المراقبة في إجمالي المحفظة أو التطهير أو الحول أو الزكاة.",
+      "الأسهم التي تتابعها ولم تمتلكها بعد. لا تُحتسب أسهم قائمة المراقبة في إجمالي المحفظة أو التطهير (Purification) أو الحول أو الزكاة.",
     watchlistNote: "للمتابعة فقط — لا تُحتسب في المحفظة أو الزكاة",
     moveToPortfolio: "+ نقل إلى المحفظة",
     removeWatchlist: "إزالة",

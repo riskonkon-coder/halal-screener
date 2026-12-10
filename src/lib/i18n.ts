@@ -556,7 +556,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "Which feature would help your halal investing workflow most?",
     feedbackOptionLineAlerts: "LINE Status Alerts",
     feedbackOptionThaiSet: "Thai SET Full Screening",
-    feedbackOptionZakatPdf: "Zakat & Tathir PDF Report",
+    feedbackOptionZakatPdf: "Zakat & Purification (Tathir) PDF Report",
     feedbackCommentPlaceholder: "Optional note or ticker request...",
     feedbackContactPlaceholder: "Optional email or LINE ID",
     feedbackSubmitButton: "Submit Vote",
@@ -618,7 +618,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
         conditionalViewScholars:
           "AAOIFI Shariah Standard No. 21, Al Rajhi Bank Shariah Board (Res. 485), and Dow Jones Islamic Market (DJIM) Shariah Board.",
         conditionalViewBody:
-          "Permits investing in mixed companies under strict quantitative caps based on Fiqh maxims: Qa'idat at-Tabi'iyyah (subordinate elements are excused when the primary activity is lawful) and Al-Hajah al-'Ammah (public economic need), provided incidental non-compliant income is strictly purified (Tathir).",
+          "Permits investing in mixed companies under strict quantitative caps based on Fiqh maxims: Qa'idat at-Tabi'iyyah (subordinate elements are excused when the primary activity is lawful) and Al-Hajah al-'Ammah (public economic need), provided incidental non-compliant income is strictly purified (Purification / Tathir).",
       },
       standards: {
         intro:
@@ -853,7 +853,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     legendRevenue: "รายได้",
     legendNetIncome: "กำไรสุทธิ",
 
-    purificationTitle: "เครื่องคำนวณการชำระล้างรายได้ (ตัตฮีร)",
+    purificationTitle: "เครื่องคำนวณการชำระล้างรายได้ ตัตฮีร (Purification)",
     purificationShow: "แสดง ▼",
     purificationHide: "ซ่อน ▲",
     purificationDividendsLabel: "เงินปันผลที่ได้รับ",
@@ -905,7 +905,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     portfolioWeightedRevenue: "รายได้ไม่สอดคล้องฯ ถ่วงน้ำหนัก",
     portfolioWeightedDebt: "หนี้สินที่มีดอกเบี้ยถ่วงน้ำหนัก",
     portfolioWeightedDeposits: "เงินฝากที่มีดอกเบี้ยถ่วงน้ำหนัก",
-    portfolioPurificationTitle: "ยอดชำระล้างรายได้รวมทั้งพอร์ต (ตัตฮีร)",
+    portfolioPurificationTitle: "ยอดชำระล้างรายได้รวมทั้งพอร์ต ตัตฮีร (Purification)",
     portfolioPurificationDesc:
       "จำนวนเงินบริจาคโดยประมาณเพื่อชำระล้างเงินปันผลที่ไม่สอดคล้องหลักชารีอะห์จากทุกหุ้นในพอร์ต",
     portfolioHoldingsTitle: "รายการหุ้นในพอร์ต",
@@ -939,7 +939,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "ฟีเจอร์ใดที่จะช่วยให้การลงทุนหุ้นฮะลาลของคุณสะดวกที่สุด?",
     feedbackOptionLineAlerts: "แจ้งเตือนสถานะผ่าน LINE",
     feedbackOptionThaiSet: "คัดกรองหุ้นไทย SET เต็มรูปแบบ",
-    feedbackOptionZakatPdf: "รายงาน PDF ซะกาตและตัตฮีร",
+    feedbackOptionZakatPdf: "รายงาน PDF ซะกาตและตัตฮีร (Purification)",
     feedbackCommentPlaceholder: "ข้อเสนอแนะเพิ่มเติมหรือหุ้นที่อยากให้รองรับ (ไม่บังคับ)...",
     feedbackContactPlaceholder: "อีเมล หรือ LINE ID (ไม่บังคับ)",
     feedbackSubmitButton: "ส่งโหวต",
@@ -969,7 +969,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       tabs: {
         principles: "หลักการพื้นฐานและหลักฐาน",
         standards: "เปรียบเทียบ 3 มาตรฐาน",
-        purification: "การชำระล้างรายได้ (ตัตฮีร)",
+        purification: "การชำระล้างรายได้ ตัตฮีร (Purification)",
         transparency: "ความโปร่งใสและข้อจำกัด",
       },
       principles: {
@@ -1000,7 +1000,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
         conditionalViewScholars:
           "มาตรฐานชารีอะห์ AAOIFI ฉบับที่ 21, คณะกรรมการชารีอะห์ธนาคารอัลรอญิฮี (มติที่ 485) และคณะกรรมการชารีอะห์ดัชนี Dow Jones Islamic Market (DJIM)",
         conditionalViewBody:
-          "อนุญาตให้ลงทุนในบริษัทแบบผสมได้ภายใต้เพดานสัดส่วนที่เข้มงวด โดยอ้างอิงหลักนิติศาสตร์อิสลามเรื่อง 'สิ่งที่ตามมาเป็นส่วนน้อยย่อมได้รับการผ่อนผัน' (กออิดะห์ อัตตาบิอียะห์) และ 'ความจำเป็นส่วนรวมทางเศรษฐกิจ' (อัลฮาญะห์ อัลอัมมะห์) พร้อมกำหนดหน้าที่ต้องทำการชำระล้างรายได้ (ตัตฮีร)",
+          "อนุญาตให้ลงทุนในบริษัทแบบผสมได้ภายใต้เพดานสัดส่วนที่เข้มงวด โดยอ้างอิงหลักนิติศาสตร์อิสลามเรื่อง 'สิ่งที่ตามมาเป็นส่วนน้อยย่อมได้รับการผ่อนผัน' (กออิดะห์ อัตตาบิอียะห์) และ 'ความจำเป็นส่วนรวมทางเศรษฐกิจ' (อัลฮาญะห์ อัลอัมมะห์) พร้อมกำหนดหน้าที่ต้องทำการชำระล้างรายได้ ตัตฮีร (Purification)",
       },
       standards: {
         intro:
@@ -1031,13 +1031,13 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
         strictSuited: "นักลงทุนสายอนุรักษ์นิยมที่หลีกเลี่ยงบริษัทแบบผสมทั้งหมด",
       },
       purification: {
-        whyTitle: "ทำไมต้องทำการชำระล้างรายได้ (ตัตฮีร / التطهير)?",
+        whyTitle: "ทำไมต้องทำการชำระล้างรายได้ ตัตฮีร (Purification / التطهير)?",
         whyBody:
           "ตามมาตรฐานชารีอะห์ AAOIFI ฉบับที่ 21 (ข้อ 3/4/6) เมื่อนักลงทุนถือหุ้นในบริษัทแบบผสมที่ผ่านเกณฑ์แต่มีรายได้ที่ไม่สอดคล้องชารีอะห์ปะปนเล็กน้อย (เช่น ดอกเบี้ยเงินฝากต่ำกว่า 5%) ผู้ถือหุ้นมีหน้าที่ต้องแยกสัดส่วนรายได้นั้นออกไปชำระล้าง",
         formulaTitle: "สูตรคำนวณยอดชำระล้างรายได้",
         formulaText: "ยอดชำระล้าง = เงินปันผลที่ได้รับ × (สัดส่วนรายได้ที่ไม่สอดคล้องชารีอะห์ %)",
         formulaNote:
-          "คุณสามารถใช้ 'เครื่องคำนวณการชำระล้างรายได้ (ตัตฮีร)' ในหน้ารายละเอียดหุ้นแต่ละตัว หรือในหน้าพอร์ตโฟลิโอเพื่อคำนวณอัตโนมัติได้ทันที",
+          "คุณสามารถใช้ 'เครื่องคำนวณการชำระล้างรายได้ ตัตฮีร (Purification)' ในหน้ารายละเอียดหุ้นแต่ละตัว หรือในหน้าพอร์ตโฟลิโอเพื่อคำนวณอัตโนมัติได้ทันที",
         spendingTitle: "เงินที่ชำระล้างแล้วต้องนำไปใช้ที่ใด?",
         spendingBody:
           "ต้องนำไปบริจาคเพื่อสาธารณประโยชน์หรือการกุศล (เช่น ช่วยเหลือผู้ยากไร้ การแพทย์ การศึกษา หรือสาธารณูปโภค) ด้วยเจตนาขจัดทรัพย์ที่ไม่ฮะลาลออกจากตัว",
@@ -1235,14 +1235,14 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     legendRevenue: "الإيرادات",
     legendNetIncome: "صافي الدخل",
 
-    purificationTitle: "حاسبة التطهير",
+    purificationTitle: "حاسبة التطهير (Purification)",
     purificationShow: "إظهار ▼",
     purificationHide: "إخفاء ▲",
     purificationDividendsLabel: "الأرباح الموزعة المستلمة",
     purificationNonCompliantPctLabel: "نسبة الإيرادات غير المتوافقة %",
-    purificationAmountLabel: "مبلغ التطهير الواجب التصدق به",
+    purificationAmountLabel: "مبلغ التطهير (Purification) الواجب التصدق به",
     purificationExplanation:
-      "تصدق بهذا الجزء من أرباحك الموزعة لتطهير الدخل غير المتوافق شرعياً.",
+      "تصدق بهذا الجزء من أرباحك الموزعة للتطهير (Purification) من الدخل غير المتوافق شرعياً.",
 
     alertTitle: "تنبيه تغيّر الحكم الشرعي (بدون تسجيل دخول)",
     alertMonitoringPrefix: "مراقبة",
@@ -1269,7 +1269,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
 
     portfolioTitle: "فاحص المحفظة الحلال",
     portfolioSubtitle:
-      "تحليل نسب التوافق الشرعي المرجحة وإجمالي التطهير عبر جميع أسهم محفظتك.",
+      "تحليل نسب التوافق الشرعي المرجحة وإجمالي التطهير (Purification) عبر جميع أسهم محفظتك.",
     portfolioAddTitle: "إضافة سهم للمحفظة",
     portfolioTickerLabel: "رمز السهم أو اسم الشركة",
     portfolioTickerPlaceholder: "مثل AAPL, NVDA, PTT.BK",
@@ -1287,9 +1287,9 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     portfolioWeightedRevenue: "الإيرادات غير المتوافقة المرجحة",
     portfolioWeightedDebt: "الديون الربوية المرجحة",
     portfolioWeightedDeposits: "الودائع الربوية المرجحة",
-    portfolioPurificationTitle: "إجمالي تطهير المحفظة",
+    portfolioPurificationTitle: "إجمالي التطهير (Purification) للمحفظة",
     portfolioPurificationDesc:
-      "إجمالي المبلغ التقديري للتصدق به لتطهير التوزيعات غير المتوافقة شرعياً عبر جميع الأسهم.",
+      "إجمالي المبلغ التقديري للتصدق به للتطهير (Purification) من التوزيعات غير المتوافقة شرعياً عبر جميع الأسهم.",
     portfolioHoldingsTitle: "مكونات المحفظة",
     portfolioEmptyTitle: "محفظتك فارغة حالياً",
     portfolioEmptyDesc:
@@ -1298,7 +1298,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     portfolioDebtShort: "الديون",
     portfolioDepositsShort: "الودائع",
     portfolioDividendsShort: "التوزيعات التقديرية",
-    portfolioCustomPctLabel: "نسبة التطهير %",
+    portfolioCustomPctLabel: "نسبة التطهير (Purification) %",
     portfolioEditButton: "تعديل",
     portfolioSaveButton: "حفظ",
     portfolioRemoveButton: "حذف",
@@ -1320,7 +1320,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     feedbackSubtitle: "أي ميزة ستساعدك أكثر في استثمارك المتوافق مع الشريعة؟",
     feedbackOptionLineAlerts: "تنبيهات الحالة عبر LINE",
     feedbackOptionThaiSet: "فحص كامل لأسهم السوق التايلندي SET",
-    feedbackOptionZakatPdf: "تقرير PDF للزكاة والتطهير",
+    feedbackOptionZakatPdf: "تقرير PDF للزكاة والتطهير (Purification)",
     feedbackCommentPlaceholder: "ملاحظة اختيارية أو رمز سهم مقترح...",
     feedbackContactPlaceholder: "البريد الإلكتروني أو معرّف LINE (اختياري)",
     feedbackSubmitButton: "إرسال التصويت",
@@ -1350,7 +1350,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       tabs: {
         principles: "الأصول والأدلة الشرعية",
         standards: "مقارنة المعايير الثلاثة",
-        purification: "أحكام التطهير",
+        purification: "أحكام التطهير (Purification)",
         transparency: "شفافية البيانات والقيود",
       },
       principles: {
@@ -1381,7 +1381,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
         conditionalViewScholars:
           "معيار أيوفي الشرعي رقم 21، والهيئة الشرعية لمصرف الراجحي (قرار 485)، والهيئة الشرعية لمؤشر داو جونز الإسلامي (DJIM).",
         conditionalViewBody:
-          "يجيز الاستثمار في الشركات المختلطة وفق ضوابط كمية صارمة استناداً إلى القواعد الفقهية: 'يُغتفر في التابع ما لا يُغتفر في المتبوع' و'الحاجة العامة تنزل منزلة الضرورة'، مع وجوب تطهير الجزء المحرم من العوائد.",
+          "يجيز الاستثمار في الشركات المختلطة وفق ضوابط كمية صارمة استناداً إلى القواعد الفقهية: 'يُغتفر في التابع ما لا يُغتفر في المتبوع' و'الحاجة العامة تنزل منزلة الضرورة'، مع وجوب التطهير (Purification) للجزء المحرم من العوائد.",
       },
       standards: {
         intro:
@@ -1412,18 +1412,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
         strictSuited: "المستثمرون المتحفظون الذين يتجنبون الشركات المختلطة بالكامل",
       },
       purification: {
-        whyTitle: "لماذا يجب التطهير؟",
+        whyTitle: "لماذا يجب التطهير (Purification)؟",
         whyBody:
-          "وفقاً لمعيار أيوفي الشرعي رقم 21 (البند 3/4/6)، عند امتلاك أسهم في شركة مختلطة جائزة تحصل على إيرادات محرمة عرضية (مثل فوائد بنكية دون 5%)، يجب على المساهم إخراج ما يقابل تلك النسبة لتطهير ماله.",
-        formulaTitle: "طريقة حساب مبلغ التطهير",
-        formulaText: "مبلغ التطهير = الأرباح الموزعة المستلمة × (نسبة الإيرادات غير المتوافقة %)",
+          "وفقاً لمعيار أيوفي الشرعي رقم 21 (البند 3/4/6)، عند امتلاك أسهم في شركة مختلطة جائزة تحصل على إيرادات محرمة عرضية (مثل فوائد بنكية دون 5%)، يجب على المساهم إخراج ما يقابل تلك النسبة للتطهير (Purification).",
+        formulaTitle: "طريقة حساب مبلغ التطهير (Purification)",
+        formulaText: "مبلغ التطهير (Purification) = الأرباح الموزعة المستلمة × (نسبة الإيرادات غير المتوافقة %)",
         formulaNote:
-          "استخدم حاسبة التطهير المدمجة داخل تفاصيل أي سهم أو في فاحص المحفظة لحساب المبلغ تلقائياً.",
-        spendingTitle: "مصارف أموال التطهير",
+          "استخدم حاسبة التطهير (Purification) المدمجة داخل تفاصيل أي سهم أو في فاحص المحفظة لحساب المبلغ تلقائياً.",
+        spendingTitle: "مصارف أموال التطهير (Purification)",
         spendingBody:
-          "تُصرف أموال التطهير في وجوه البر والمصالح العامة (مثل إعانة الفقراء، العلاج، التعليم، أو المرافق العامة) بنية التخلص من المال الحرام.",
+          "تُصرف أموال التطهير (Purification) في وجوه البر والمصالح العامة (مثل إعانة الفقراء، العلاج، التعليم، أو المرافق العامة) بنية التخلص من المال الحرام.",
         warningNote:
-          "تنبيه هام: لا يُحتسب مال التطهير صدقةً تطوعيةً يُرجى بها أجر الصدقة، ولا يجوز احتسابه من الزكاة الواجبة أو سداد الضرائب الشخصية.",
+          "تنبيه هام: لا يُحتسب مال التطهير (Purification) صدقةً تطوعيةً يُرجى بها أجر الصدقة، ولا يجوز احتسابه من الزكاة الواجبة أو سداد الضرائب الشخصية.",
       },
       transparency: {
         intro:

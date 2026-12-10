@@ -84,6 +84,31 @@ const DETAIL_COPY: Record<
   },
 };
 
+// Short tooltip explanations for each Shariah screening standard (th, en, ar)
+const STANDARD_TOOLTIPS: Record<Locale, Record<ShariahStandard, string>> = {
+  th: {
+    AAOIFI:
+      "หนี้สินและเงินฝากดอกเบี้ย < 30% ของมูลค่าตลาด, รายได้ไม่สอดคล้อง < 5% (ต้องทำตัตฮีร / Purification)",
+    DJIM: "หนี้สินและเงินสด/ดอกเบี้ย < 33% ของมูลค่าตลาดเฉลี่ย 24 เดือน, รายได้ไม่สอดคล้อง < 5%",
+    STRICT:
+      "ปราศจากหนี้สินดอกเบี้ย เงินฝากดอกเบี้ย และรายได้ที่ไม่สอดคล้องชารีอะห์โดยสิ้นเชิง (0%)",
+  },
+  en: {
+    AAOIFI:
+      "Interest-bearing debt & deposits < 30% of market cap, non-compliant revenue < 5% (Purification (Tathir) required).",
+    DJIM: "Interest-bearing debt & cash/deposits < 33% of 24-month average market cap, non-compliant revenue < 5%.",
+    STRICT:
+      "Zero interest-bearing debt, zero interest-bearing deposits, and 0% non-compliant revenue.",
+  },
+  ar: {
+    AAOIFI:
+      "الديون والودائع الربوية أقل من 30% من القيمة السوقية، والإيرادات غير المتوافقة أقل من 5% (مع وجوب التطهير (Purification)).",
+    DJIM: "الديون والنقد/الودائع الربوية أقل من 33% من متوسط القيمة السوقية لـ 24 شهراً، والإيرادات غير المتوافقة أقل من 5%.",
+    STRICT:
+      "خلوّ تام (0%) من الديون الربوية والودائع الربوية والإيرادات غير المتوافقة شرعياً.",
+  },
+};
+
 interface StockDetailViewProps {
   ticker: string;
   initialStock: Stock | null;
@@ -116,6 +141,10 @@ export default function StockDetailView({
   const [error, setError] = useState<string | null>(null);
   const [jumpTicker, setJumpTicker] = useState("");
   const [copied, setCopied] = useState(false);
+  // Tracks which Shariah standard info tooltip is currently open (for tap/click on mobile)
+  const [openTooltipStd, setOpenTooltipStd] = useState<ShariahStandard | null>(
+    null
+  );
 
   // Quick-add to portfolio state
   const [showQuickAdd, setShowQuickAdd] = useState(false);
@@ -430,20 +459,71 @@ export default function StockDetailView({
                   {SHARIAH_STANDARD_LIST.map((std: ShariahStandard) => {
                     const stdResult = screenStock(stock, std);
                     const isActive = std === shariahStandard;
+                    const isTooltipOpen = openTooltipStd === std;
                     return (
-                      <button
+                      <div
                         key={std}
-                        type="button"
+                        role="button"
+                        tabIndex={0}
                         onClick={() => setShariahStandard(std)}
-                        className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition ${
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setShariahStandard(std);
+                          }
+                        }}
+                        className={`relative flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-left transition ${
                           isActive
                             ? "border-emerald-500/60 bg-emerald-500/10"
                             : "border-slate-800 bg-slate-950/60 hover:border-slate-700"
                         }`}
                       >
-                        <span className="text-xs font-semibold text-white">
-                          {t.standardLabels[std]}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-white">
+                            {t.standardLabels[std]}
+                          </span>
+                          {/* Interactive info icon: shows criteria tooltip on hover (desktop) or tap (mobile) */}
+                          <div
+                            className="relative inline-flex items-center"
+                            onMouseEnter={() => setOpenTooltipStd(std)}
+                            onMouseLeave={() =>
+                              setOpenTooltipStd((prev) =>
+                                prev === std ? null : prev
+                              )
+                            }
+                          >
+                            <button
+                              type="button"
+                              aria-label={`Info: ${t.standardLabels[std]}`}
+                              aria-expanded={isTooltipOpen}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenTooltipStd((prev) =>
+                                  prev === std ? null : std
+                                );
+                              }}
+                              className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[11px] text-slate-400 transition hover:bg-slate-800 hover:text-emerald-300 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                            >
+                              ⓘ
+                            </button>
+                            {isTooltipOpen && (
+                              <div
+                                role="tooltip"
+                                onClick={(e) => e.stopPropagation()}
+                                className={`absolute bottom-full z-30 mb-2 w-60 rounded-lg border border-slate-700 bg-slate-900/95 p-2.5 text-[11px] leading-relaxed text-slate-200 shadow-xl backdrop-blur ${
+                                  isRtl ? "right-0 text-right" : "left-0 text-left"
+                                }`}
+                              >
+                                <p className="font-semibold text-emerald-300">
+                                  {t.standardLabels[std]}
+                                </p>
+                                <p className="mt-1 text-slate-300">
+                                  {STANDARD_TOOLTIPS[locale][std]}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                             stdResult.status === "Halal"
@@ -455,7 +535,7 @@ export default function StockDetailView({
                             ? t.statusHalal
                             : t.statusNotHalal}
                         </span>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
