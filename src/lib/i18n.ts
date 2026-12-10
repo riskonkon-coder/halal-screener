@@ -33,6 +33,7 @@ export interface TranslationDictionary {
   shariahStandardTitle: string;
   shariahStandardDesc: string;
   shariahStandardAria: string;
+  shariahGuideButton: string;
   standardLabels: Record<ShariahStandard, string>;
 
   // Search & Filter Bar
@@ -185,9 +186,93 @@ export interface TranslationDictionary {
   footerRuleDebt: string;
   footerRuleDeposits: string;
   footerFxNote: string;
+  footerGuideButton: string;
   footerDisclaimerTitle: string;
   footerDisclaimerBeforeCode: string;
   footerDisclaimerAfterCode: string;
+
+  // Shariah Guide Modal (v3.2)
+  shariahGuide: ShariahGuideContent;
+}
+
+export interface ShariahGuideContent {
+  modalTitle: string;
+  modalSubtitle: string;
+  closeAria: string;
+  tabs: {
+    principles: string;
+    standards: string;
+    purification: string;
+    transparency: string;
+  };
+  principles: {
+    sharikahTitle: string;
+    sharikahBody: string;
+    sharikahRef: string;
+    classesTitle: string;
+    class1Title: string;
+    class1Body: string;
+    class2Title: string;
+    class2Body: string;
+    class3Title: string;
+    class3Body: string;
+    ikhtilafTitle: string;
+    ikhtilafIntro: string;
+    strictViewTitle: string;
+    strictViewScholars: string;
+    strictViewBody: string;
+    conditionalViewTitle: string;
+    conditionalViewScholars: string;
+    conditionalViewBody: string;
+  };
+  standards: {
+    intro: string;
+    colMetric: string;
+    colAaoifi: string;
+    colDjim: string;
+    colStrict: string;
+    rowRevenue: string;
+    rowDebt: string;
+    rowDeposits: string;
+    rowDenominator: string;
+    rowSuitedFor: string;
+    aaoifiRevenue: string;
+    djimRevenue: string;
+    strictRevenue: string;
+    aaoifiDebt: string;
+    djimDebt: string;
+    strictDebt: string;
+    aaoifiDeposits: string;
+    djimDeposits: string;
+    strictDeposits: string;
+    aaoifiDenom: string;
+    djimDenom: string;
+    strictDenom: string;
+    aaoifiSuited: string;
+    djimSuited: string;
+    strictSuited: string;
+  };
+  purification: {
+    whyTitle: string;
+    whyBody: string;
+    formulaTitle: string;
+    formulaText: string;
+    formulaNote: string;
+    spendingTitle: string;
+    spendingBody: string;
+    warningNote: string;
+  };
+  transparency: {
+    intro: string;
+    debtTitle: string;
+    debtBody: string;
+    cashTitle: string;
+    cashBody: string;
+    sectorTitle: string;
+    sectorBody: string;
+    verifyTitle: string;
+    verifyBody: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
@@ -215,6 +300,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     shariahStandardDesc:
       "Switch thresholds to re-evaluate all stocks instantaneously.",
     shariahStandardAria: "Select Shariah screening standard",
+    shariahGuideButton: "Shariah Guide & Dalil",
     standardLabels: {
       AAOIFI: "AAOIFI (<30%)",
       DJIM: "DJIM (<33%)",
@@ -373,10 +459,112 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     footerRuleDeposits: "Interest-bearing deposits relative to Market Cap",
     footerFxNote:
       "Financial figures for international equities are automatically normalized using live FX currency conversion.",
+    footerGuideButton: "Read Full Shariah Methodology & Fiqh Evidence",
     footerDisclaimerTitle: "Disclaimer & Data Notes",
     footerDisclaimerBeforeCode: "Live screening uses Yahoo Finance",
     footerDisclaimerAfterCode:
       "as a conservative proxy for interest-bearing deposits. This tool is for informational purposes only and is not financial or religious advice. Always verify official 10-K filings and financial statement notes—especially to distinguish conventional deposits from Shariah-compliant Islamic-bank deposits.",
+
+    shariahGuide: {
+      modalTitle: "Shariah Methodology, Fiqh Evidence & Standards Guide",
+      modalSubtitle:
+        "Verify the Islamic legal basis, scholarly views, and financial rules behind every screening decision.",
+      closeAria: "Close Shariah guide",
+      tabs: {
+        principles: "Core Principles & Dalil",
+        standards: "3 Standards Compared",
+        purification: "Purification (Tathir)",
+        transparency: "Data & Limitations",
+      },
+      principles: {
+        sharikahTitle: "1. Legal Status of Company Shares (Sharikah)",
+        sharikahBody:
+          "Owning shares in a publicly traded company represents an undivided ownership stake (partnership / Sharikah) in the company's underlying assets, business operations, and liabilities—not merely a tradable paper certificate.",
+        sharikahRef:
+          "Reference: International Islamic Fiqh Academy (IIFA) Resolution No. 63 (1/7), 1992 & AAOIFI Shariah Standard No. 21.",
+        classesTitle: "2. Three Classifications of Companies",
+        class1Title: "Prohibited Business (Muharramah)",
+        class1Body:
+          "Companies whose core activity is Haram (e.g., conventional banking/riba, alcohol, gambling, pork, adult entertainment, tobacco). Unanimously prohibited based on Quran Al-Ma'idah 5:2 ('Do not cooperate in sin and aggression').",
+        class2Title: "Pure Halal (Naqiyyah)",
+        class2Body:
+          "Companies with permissible core activities and 0% interest-bearing debt or interest-bearing deposits. Unanimously permissible to invest in.",
+        class3Title: "Mixed Companies (Mukhtalitah)",
+        class3Body:
+          "Companies with permissible core businesses (e.g., technology, healthcare, energy) that occasionally use conventional interest-bearing loans or bank deposits.",
+        ikhtilafTitle: "3. Scholarly Difference (Ikhtilaf) on Mixed Companies",
+        ikhtilafIntro:
+          "Contemporary Islamic jurists hold two well-established views regarding Mixed Companies. This app lets you choose the standard that aligns with your conviction:",
+        strictViewTitle: "Strict View (Prohibition — 0% Tolerance)",
+        strictViewScholars:
+          "Permanent Committee (Al-Lajnah Ad-Da'imah), Muslim World League Fiqh Council (Res. 14/4), Sheikh Ibn Baz & Sheikh Ibn Uthaymeen.",
+        strictViewBody:
+          "Holds that any involvement in Riba—even a small percentage—is prohibited based on the clear texts forbidding Riba (Quran Al-Baqarah 2:278–279; Sahih Muslim 1598) and the principle of blocking the means to harm (Sadd adh-Dhara'i). Choose the 'Strict (0%)' standard if you follow this view.",
+        conditionalViewTitle: "Conditional Permissibility View (Quantitative Caps)",
+        conditionalViewScholars:
+          "AAOIFI Shariah Standard No. 21, Al Rajhi Bank Shariah Board (Res. 485), and Dow Jones Islamic Market (DJIM) Shariah Board.",
+        conditionalViewBody:
+          "Permits investing in mixed companies under strict quantitative caps based on Fiqh maxims: Qa'idat at-Tabi'iyyah (subordinate elements are excused when the primary activity is lawful) and Al-Hajah al-'Ammah (public economic need), provided incidental non-compliant income is strictly purified (Tathir).",
+      },
+      standards: {
+        intro:
+          "Compare the three screening standards built into this screener. You can switch between them at any time.",
+        colMetric: "Criterion",
+        colAaoifi: "AAOIFI (<30%)",
+        colDjim: "DJIM (<33%)",
+        colStrict: "Strict / Pure (0%)",
+        rowRevenue: "Prohibited Revenue",
+        rowDebt: "Interest-Bearing Debt",
+        rowDeposits: "Interest-Bearing Deposits",
+        rowDenominator: "Denominator Basis",
+        rowSuitedFor: "Best Suited For",
+        aaoifiRevenue: "< 5% of total revenue",
+        djimRevenue: "< 5% of total revenue",
+        strictRevenue: "0% (None allowed)",
+        aaoifiDebt: "< 30% of Market Cap",
+        djimDebt: "< 33% of Market Cap",
+        strictDebt: "0% (No interest debt)",
+        aaoifiDeposits: "< 30% of Market Cap",
+        djimDeposits: "< 33% of Market Cap",
+        strictDeposits: "0% (No interest cash)",
+        aaoifiDenom: "Live Market Cap",
+        djimDenom: "24-month avg Market Cap (live Market Cap used as proxy here)",
+        strictDenom: "Zero-tolerance on debt & deposits",
+        aaoifiSuited: "Global institutional benchmark & most Shariah investors",
+        djimSuited: "Investors following Dow Jones / S&P Islamic index rules",
+        strictSuited: "Conservative investors avoiding all mixed companies",
+      },
+      purification: {
+        whyTitle: "Why is Purification (Tathir) Obligatory?",
+        whyBody:
+          "Under AAOIFI Shariah Standard No. 21 (Clause 3/4/6), when an investor holds shares in a permissible mixed company that earns incidental non-compliant revenue (e.g., minor bank interest under 5%), the shareholder must cleanse that exact proportion from their income.",
+        formulaTitle: "How to Calculate Purification",
+        formulaText: "Purification Amount = Dividends Received × (Non-Compliant Revenue %)",
+        formulaNote:
+          "Use the built-in Purification Calculator inside any stock's detail modal or in the Portfolio Scanner to estimate this amount automatically.",
+        spendingTitle: "Where Must Purified Funds Be Spent?",
+        spendingBody:
+          "Purified funds must be given to charitable causes or public welfare (e.g., helping the poor, medical aid, education, or public infrastructure) with the intention of ridding oneself of impermissible wealth.",
+        warningNote:
+          "Important: Purified funds do NOT count as voluntary charity (Sadaqah) for reward, nor can they be used to fulfill obligatory Zakat or pay personal taxes.",
+      },
+      transparency: {
+        intro:
+          "We believe in full transparency about how live financial data is mapped to Shariah ratios.",
+        debtTitle: "Interest-Bearing Debt (totalDebt)",
+        debtBody:
+          "Live screening reads Yahoo Finance's totalDebt field (short-term + long-term debt) divided by live Market Cap. Note that totalDebt may occasionally include non-interest lease obligations or Islamic Sukuk.",
+        cashTitle: "Interest-Bearing Deposits (totalCash Proxy)",
+        cashBody:
+          "Yahoo Finance does not separate conventional interest-bearing deposits from non-interest cash or Islamic bank accounts. We use totalCash as a conservative proxy—meaning some companies may appear stricter than their actual Shariah ratio.",
+        sectorTitle: "Core Business Activity (Sector & Industry Mapping)",
+        sectorBody:
+          "Core business screening maps Yahoo Finance sector and industry classifications against prohibited industries (conventional banks, insurance, gambling, alcohol, tobacco, etc.).",
+        verifyTitle: "Always Verify Official Financial Statements",
+        verifyBody:
+          "Before making a final investment decision, always review the company's official annual report (10-K / Form 56-1 One Report for Thai SET) and financial statement footnotes to distinguish conventional interest deposits from Shariah-compliant Islamic bank deposits and Sukuk.",
+      },
+    },
   },
 
   th: {
@@ -402,6 +590,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     shariahStandardTitle: "มาตรฐานชารีอะห์",
     shariahStandardDesc: "สลับเกณฑ์มาตรฐานเพื่อประเมินหุ้นทั้งหมดใหม่ได้ทันที",
     shariahStandardAria: "เลือกมาตรฐานการคัดกรองชารีอะห์",
+    shariahGuideButton: "หลักการศาสนาและหลักฐาน",
     standardLabels: {
       AAOIFI: "AAOIFI (<30%)",
       DJIM: "DJIM (<33%)",
@@ -557,10 +746,112 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     footerRuleDeposits: "เงินฝากที่มีดอกเบี้ยเทียบกับมูลค่าตลาด",
     footerFxNote:
       "ข้อมูลทางการเงินของหุ้นต่างประเทศจะถูกแปลงสกุลเงินอัตโนมัติด้วยอัตราแลกเปลี่ยนแบบเรียลไทม์",
+    footerGuideButton: "อ่านหลักการศาสนา หลักฐานฟิกฮ์ และเกณฑ์มาตรฐานฉบับเต็ม",
     footerDisclaimerTitle: "ข้อสงวนสิทธิ์และหมายเหตุข้อมูล",
     footerDisclaimerBeforeCode: "การคัดกรองสดใช้ค่าจาก Yahoo Finance",
     footerDisclaimerAfterCode:
       "เป็นตัวแทนเชิงอนุรักษ์นิยมสำหรับเงินฝากที่มีดอกเบี้ย เครื่องมือนี้จัดทำขึ้นเพื่อเป็นข้อมูลเท่านั้น ไม่ใช่คำแนะนำทางการเงินหรือคำวินิจฉัยทางศาสนา โปรดตรวจสอบรายงานทางการเงินอย่างเป็นทางการ (10-K) และหมายเหตุประกอบงบการเงิน โดยเฉพาะการแยกแยะเงินฝากธนาคารทั่วไปออกจากเงินฝากธนาคารอิสลามที่สอดคล้องตามหลักชารีอะห์",
+
+    shariahGuide: {
+      modalTitle: "คู่มือหลักการชารีอะห์ หลักฐานฟิกฮ์ และมาตรฐานการคัดกรอง",
+      modalSubtitle:
+        "ตรวจสอบหลักฐานทางศาสนา ทัศนะของนักวิชาการ และเกณฑ์ทางการเงินเบื้องหลังการคัดกรองหุ้นทุกตัว",
+      closeAria: "ปิดคู่มือชารีอะห์",
+      tabs: {
+        principles: "หลักการพื้นฐานและหลักฐาน",
+        standards: "เปรียบเทียบ 3 มาตรฐาน",
+        purification: "การชำระล้างรายได้ (ตัตฮีร)",
+        transparency: "ความโปร่งใสและข้อจำกัด",
+      },
+      principles: {
+        sharikahTitle: "1. สถานะของหุ้นบริษัทในฐานะหุ้นส่วน (ชาริกะห์ / Sharikah)",
+        sharikahBody:
+          "การถือหุ้นในบริษัทมหาชนถือเป็นการร่วมเป็นเจ้าของ (หุ้นส่วน / ชาริกะห์) ในทรัพย์สิน กิจการ และหนี้สินของบริษัทตามสัดส่วน ไม่ใช่เพียงแค่ตราสารกระดาษสำหรับซื้อขายเก็งกำไร",
+        sharikahRef:
+          "อ้างอิง: มติสภานิติศาสตร์อิสลามนานาชาติ (IIFA) ที่ 63 (1/7) ปี 1992 และมาตรฐานชารีอะห์ AAOIFI ฉบับที่ 21",
+        classesTitle: "2. การจำแนกประเภทบริษัท 3 กลุ่ม",
+        class1Title: "บริษัทที่ประกอบกิจการต้องห้าม (มุฮัรรอมะห์ / Muharramah)",
+        class1Body:
+          "บริษัทที่ธุรกิจหลักเป็นสิ่งต้องห้าม เช่น ธนาคารดอกเบี้ย (ริบา) สุรา การพนัน สุกร สื่อลามก หรือยาสูบ เป็นที่ต้องห้ามโดยเอกฉันท์ตามอัลกุรอาน ซูเราะห์อัลมาอิดะห์ 5:2 (และจงอย่าช่วยเหลือกันในเรื่องบาปและการละเมิด)",
+        class2Title: "บริษัทฮะลาลบริสุทธิ์ (นะกียะห์ / Naqiyyah)",
+        class2Body:
+          "บริษัทที่ธุรกิจหลักเป็นที่อนุมัติ และไม่มีหนี้สินหรือเงินฝากที่มีดอกเบี้ย (ริบา 0%) เป็นที่อนุมัติให้ลงทุนได้โดยเอกฉันท์",
+        class3Title: "บริษัทแบบผสม (มุคตะลิเฏาะห์ / Mukhtalitah)",
+        class3Body:
+          "บริษัทที่ธุรกิจหลักเป็นที่อนุมัติ (เช่น เทคโนโลยี การแพทย์ พลังงาน) แต่มีการกู้ยืมหรือฝากเงินกับธนาคารทั่วไปที่มีริบา (ดอกเบี้ย) ปะปนอยู่บางส่วน",
+        ikhtilafTitle: "3. ความเห็นต่างทางวิชาการ (อิคติลาฟ) กรณีบริษัทแบบผสม",
+        ikhtilafIntro:
+          "นักวิชาการอิสลามร่วมสมัยมี 2 ทัศนะหลักเกี่ยวกับบริษัทแบบผสม แอปนี้เปิดให้คุณเลือกมาตรฐานที่ตรงกับความเชื่อมั่นของคุณ:",
+        strictViewTitle: "ทัศนะเข้มงวด (ไม่อนุมัติ — เกณฑ์ 0%)",
+        strictViewScholars:
+          "คณะกรรมการถาวรเพื่อการวิจัยและฟัตวา (อัลลัจนะห์ อัดดาอิมะห์), สภานิติศาสตร์สันนิบาตโลกมุสลิม (มติที่ 14/4), เชคอิบนุบาซ และเชคอิบนุอุษัยมีน",
+        strictViewBody:
+          "เห็นว่าการเข้าไปเกี่ยวข้องกับริบา (ดอกเบี้ย) แม้เพียงเล็กน้อยถือเป็นที่ต้องห้าม ตามหลักฐานที่ชัดเจนในการห้ามริบา (อัลกุรอาน อัลบะเกาะเราะห์ 2:278–279; เศาะฮีห์มุสลิม 1598) และหลักการปิดช่องทางสู่ความเสียหาย (ซัดดุซซะรออิอ์) หากคุณยึดถือทัศนะนี้ ให้เลือกมาตรฐาน 'เข้มงวด (0%)'",
+        conditionalViewTitle: "ทัศนะอนุมัติแบบมีเงื่อนไข (จำกัดสัดส่วนเข้มงวด)",
+        conditionalViewScholars:
+          "มาตรฐานชารีอะห์ AAOIFI ฉบับที่ 21, คณะกรรมการชารีอะห์ธนาคารอัลรอญิฮี (มติที่ 485) และคณะกรรมการชารีอะห์ดัชนี Dow Jones Islamic Market (DJIM)",
+        conditionalViewBody:
+          "อนุญาตให้ลงทุนในบริษัทแบบผสมได้ภายใต้เพดานสัดส่วนที่เข้มงวด โดยอ้างอิงหลักนิติศาสตร์อิสลามเรื่อง 'สิ่งที่ตามมาเป็นส่วนน้อยย่อมได้รับการผ่อนผัน' (กออิดะห์ อัตตาบิอียะห์) และ 'ความจำเป็นส่วนรวมทางเศรษฐกิจ' (อัลฮาญะห์ อัลอัมมะห์) พร้อมกำหนดหน้าที่ต้องทำการชำระล้างรายได้ (ตัตฮีร)",
+      },
+      standards: {
+        intro:
+          "เปรียบเทียบเกณฑ์การคัดกรองทั้ง 3 มาตรฐานที่มีให้เลือกในแอป คุณสามารถสลับมาตรฐานได้ทุกเมื่อ",
+        colMetric: "เกณฑ์การตรวจสอบ",
+        colAaoifi: "AAOIFI (<30%)",
+        colDjim: "DJIM (<33%)",
+        colStrict: "เข้มงวด / บริสุทธิ์ (0%)",
+        rowRevenue: "รายได้จากกิจการต้องห้าม",
+        rowDebt: "หนี้สินที่มีดอกเบี้ย",
+        rowDeposits: "เงินฝากที่มีดอกเบี้ย",
+        rowDenominator: "ฐานตัวหาร (มูลค่าตลาด)",
+        rowSuitedFor: "เหมาะสำหรับใคร",
+        aaoifiRevenue: "< 5% ของรายได้รวม",
+        djimRevenue: "< 5% ของรายได้รวม",
+        strictRevenue: "0% (ไม่อนุญาตเลย)",
+        aaoifiDebt: "< 30% ของมูลค่าตลาด",
+        djimDebt: "< 33% ของมูลค่าตลาด",
+        strictDebt: "0% (ไม่มีหนี้ดอกเบี้ย)",
+        aaoifiDeposits: "< 30% ของมูลค่าตลาด",
+        djimDeposits: "< 33% ของมูลค่าตลาด",
+        strictDeposits: "0% (ไม่มีเงินฝากดอกเบี้ย)",
+        aaoifiDenom: "มูลค่าตลาดปัจจุบัน (Live Market Cap)",
+        djimDenom: "มูลค่าตลาดเฉลี่ย 24 เดือน (แอปนี้ใช้มูลค่าตลาดสดเป็นค่าประมาณ)",
+        strictDenom: "ไม่ยอมรับหนี้และเงินฝากที่มีดอกเบี้ยเลย",
+        aaoifiSuited: "มาตรฐานสากลที่สถาบันการเงินอิสลามและนักลงทุนส่วนใหญ่ยึดถือ",
+        djimSuited: "นักลงทุนที่อ้างอิงเกณฑ์ดัชนี Dow Jones / S&P Islamic",
+        strictSuited: "นักลงทุนสายอนุรักษ์นิยมที่หลีกเลี่ยงบริษัทแบบผสมทั้งหมด",
+      },
+      purification: {
+        whyTitle: "ทำไมต้องทำการชำระล้างรายได้ (ตัตฮีร / التطهير)?",
+        whyBody:
+          "ตามมาตรฐานชารีอะห์ AAOIFI ฉบับที่ 21 (ข้อ 3/4/6) เมื่อนักลงทุนถือหุ้นในบริษัทแบบผสมที่ผ่านเกณฑ์แต่มีรายได้ที่ไม่สอดคล้องชารีอะห์ปะปนเล็กน้อย (เช่น ดอกเบี้ยเงินฝากต่ำกว่า 5%) ผู้ถือหุ้นมีหน้าที่ต้องแยกสัดส่วนรายได้นั้นออกไปชำระล้าง",
+        formulaTitle: "สูตรคำนวณยอดชำระล้างรายได้",
+        formulaText: "ยอดชำระล้าง = เงินปันผลที่ได้รับ × (สัดส่วนรายได้ที่ไม่สอดคล้องชารีอะห์ %)",
+        formulaNote:
+          "คุณสามารถใช้ 'เครื่องคำนวณการชำระล้างรายได้ (ตัตฮีร)' ในหน้ารายละเอียดหุ้นแต่ละตัว หรือในหน้าพอร์ตโฟลิโอเพื่อคำนวณอัตโนมัติได้ทันที",
+        spendingTitle: "เงินที่ชำระล้างแล้วต้องนำไปใช้ที่ใด?",
+        spendingBody:
+          "ต้องนำไปบริจาคเพื่อสาธารณประโยชน์หรือการกุศล (เช่น ช่วยเหลือผู้ยากไร้ การแพทย์ การศึกษา หรือสาธารณูปโภค) ด้วยเจตนาขจัดทรัพย์ที่ไม่ฮะลาลออกจากตัว",
+        warningNote:
+          "ข้อควรระวัง: เงินส่วนนี้ไม่ถือเป็นการทำทานสมัครใจ (ศอดะเกาะห์) เพื่อหวังผลบุญ และไม่สามารถนำไปหักกลบแทนการจ่ายซะกาตภาคบังคับหรือภาษีส่วนตัวได้",
+      },
+      transparency: {
+        intro:
+          "เรามุ่งมั่นให้ความโปร่งใสอย่างเต็มที่เกี่ยวกับวิธีนำข้อมูลการเงินสดมาคำนวณเป็นอัตราส่วนชารีอะห์",
+        debtTitle: "หนี้สินที่มีดอกเบี้ย (totalDebt)",
+        debtBody:
+          "ระบบดึงค่า totalDebt (หนี้สินระยะสั้น + ระยะยาว) จาก Yahoo Finance หารด้วยมูลค่าตลาดสด ทั้งนี้ totalDebt อาจรวมหนี้สินตามสัญญาเช่าที่ไม่มีดอกเบี้ยหรือศุกูก (Sukuk) ไว้ด้วยในบางบริษัท",
+        cashTitle: "เงินฝากที่มีดอกเบี้ย (ใช้ totalCash เป็นตัวแทน)",
+        cashBody:
+          "ข้อมูลจาก Yahoo Finance ไม่ได้แยกเงินฝากธนาคารทั่วไปที่มีดอกเบี้ยออกจากเงินสดหรือบัญชีธนาคารอิสลาม ระบบจึงใช้ totalCash เป็นตัวแทนเชิงอนุรักษ์นิยม ทำให้บางบริษัทอาจดูเข้มงวดกว่าความเป็นจริง",
+        sectorTitle: "กิจกรรมธุรกิจหลัก (Sector & Industry Mapping)",
+        sectorBody:
+          "การคัดกรองธุรกิจหลักอ้างอิงหมวดอุตสาหกรรมจาก Yahoo Finance เพื่อกรองธุรกิจต้องห้าม (ธนาคารทั่วไป ประกันภัย การพนัน สุรา ยาสูบ ฯลฯ) ออกโดยอัตโนมัติ",
+        verifyTitle: "ควรตรวจสอบงบการเงินฉบับทางการเสมอ",
+        verifyBody:
+          "ก่อนตัดสินใจลงทุนจริง ควรตรวจสอบรายงานประจำปีฉบับทางการ (10-K สำหรับหุ้นสหรัฐฯ หรือแบบ 56-1 One Report สำหรับหุ้นไทย SET) และหมายเหตุประกอบงบการเงิน เพื่อแยกแยะเงินฝากธนาคารทั่วไปออกจากเงินฝากธนาคารอิสลามและศุกูกอย่างแม่นยำ",
+      },
+    },
   },
 
   ar: {
@@ -586,6 +877,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     shariahStandardTitle: "المعيار الشرعي",
     shariahStandardDesc: "بدّل النسب الشرعية لإعادة تقييم جميع الأسهم فوراً.",
     shariahStandardAria: "اختر المعيار الشرعي للفحص",
+    shariahGuideButton: "الدليل الشرعي والضوابط",
     standardLabels: {
       AAOIFI: "AAOIFI (<30%)",
       DJIM: "DJIM (<33%)",
@@ -740,9 +1032,111 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     footerRuleDeposits: "الودائع الربوية نسبةً إلى القيمة السوقية",
     footerFxNote:
       "يتم توحيد البيانات المالية للأسهم العالمية تلقائياً باستخدام أسعار صرف العملات المباشرة.",
+    footerGuideButton: "اقرأ المنهجية الشرعية والأدلة الفقهية بالكامل",
     footerDisclaimerTitle: "إخلاء المسؤولية وملاحظات البيانات",
     footerDisclaimerBeforeCode: "يستخدم الفحص المباشر بيانات Yahoo Finance",
     footerDisclaimerAfterCode:
       "كمؤشر متحفظ للودائع الربوية. هذه الأداة للأغراض المعلوماتية فقط ولا تُعد نصيحة مالية أو فتوى شرعية. تحقق دائماً من التقارير المالية الرسمية وإيضاحات القوائم المالية، خاصة للتمييز بين الودائع التقليدية وودائع البنوك الإسلامية المتوافقة مع الشريعة.",
+
+    shariahGuide: {
+      modalTitle: "دليل المنهجية الشرعية والأدلة الفقهية والمعايير",
+      modalSubtitle:
+        "تحقق من التأصيل الشرعي وآراء الفقهاء والضوابط المالية وراء كل نتيجة فحص.",
+      closeAria: "إغلاق الدليل الشرعي",
+      tabs: {
+        principles: "الأصول والأدلة الشرعية",
+        standards: "مقارنة المعايير الثلاثة",
+        purification: "أحكام التطهير",
+        transparency: "شفافية البيانات والقيود",
+      },
+      principles: {
+        sharikahTitle: "1. التكييف الفقهي لامتلاك الأسهم (الشركة)",
+        sharikahBody:
+          "يمثل السهم حصة شائعة (شراكة) في أصول الشركة وموجوداتها ونشاطها والتزاماتها، وليس مجرد ورقة مالية منفصلة عن واقع الشركة.",
+        sharikahRef:
+          "المرجع: قرار مجمع الفقه الإسلامي الدولي رقم 63 (1/7) لعام 1992م، ومعيار أيوفي الشرعي رقم 21.",
+        classesTitle: "2. تصنيف الشركات المساهمة إلى ثلاثة أقسام",
+        class1Title: "الشركات المحرّمة",
+        class1Body:
+          "الشركات التي يكون أصل نشاطها محرماً (مثل البنوك الربوية، الخمور، القمار، لحم الخنزير، التبغ). يحرم الاستثمار فيها بالإجماع لقوله تعالى: ﴿وَلَا تَعَاوَنُوا عَلَى الْإِثْمِ وَالْعُدْوَانِ﴾ [المائدة: 2].",
+        class2Title: "الشركات النقية (الحلال الخالص)",
+        class2Body:
+          "الشركات التي يكون نشاطها مباحاً وتخلو تماماً من الديون والودائع الربوية (0% ربا). يجوز الاستثمار فيها بالإجماع.",
+        class3Title: "الشركات المختلطة",
+        class3Body:
+          "الشركات التي يكون نشاطها الأساسي مباحاً (مثل التقنية، الصحة، الطاقة) ولكنها تتعامل أحياناً بقروض أو ودائع ربوية بنسب محدودة.",
+        ikhtilafTitle: "3. الخلاف الفقهي المعاصر في الشركات المختلطة",
+        ikhtilafIntro:
+          "انقسم الفقهاء المعاصرون في حكم الشركات المختلطة إلى قولين معتبرين، ويتيح لك التطبيق اختيار المعيار الموافق لاطمئنانك الشرعي:",
+        strictViewTitle: "القول بالتحريم (المعيار المتشدد — 0%)",
+        strictViewScholars:
+          "اللجنة الدائمة للإفتاء، والمجمع الفقهي الإسلامي لرابطة العالم الإسلامي (قرار 14/4)، والشيخان ابن باز وابن عثيمين رحمهما الله.",
+        strictViewBody:
+          "يرى تحريم أي تعامل بالربا ولو بنسبة ضئيلة استناداً إلى النصوص القاطعة في تحريم الربا (البقرة: 278–279؛ صحيح مسلم 1598) وقاعدة سد الذرائع. اختر معيار 'متشدد (0%)' إن كنت تأخذ بهذا القول.",
+        conditionalViewTitle: "القول بالجواز بشروط وضوابط كمية",
+        conditionalViewScholars:
+          "معيار أيوفي الشرعي رقم 21، والهيئة الشرعية لمصرف الراجحي (قرار 485)، والهيئة الشرعية لمؤشر داو جونز الإسلامي (DJIM).",
+        conditionalViewBody:
+          "يجيز الاستثمار في الشركات المختلطة وفق ضوابط كمية صارمة استناداً إلى القواعد الفقهية: 'يُغتفر في التابع ما لا يُغتفر في المتبوع' و'الحاجة العامة تنزل منزلة الضرورة'، مع وجوب تطهير الجزء المحرم من العوائد.",
+      },
+      standards: {
+        intro:
+          "قارن بين المعايير الشرعية الثلاثة المدمجة في الفاحص، ويمكنك التبديل بينها في أي وقت.",
+        colMetric: "المعيار / الضابط",
+        colAaoifi: "AAOIFI (<30%)",
+        colDjim: "DJIM (<33%)",
+        colStrict: "متشدد / نقي (0%)",
+        rowRevenue: "الإيرادات المحرمة",
+        rowDebt: "الديون الربوية",
+        rowDeposits: "الودائع الربوية",
+        rowDenominator: "أساس المقام (القيمة السوقية)",
+        rowSuitedFor: "الأنسب لـ",
+        aaoifiRevenue: "أقل من 5% من إجمالي الإيرادات",
+        djimRevenue: "أقل من 5% من إجمالي الإيرادات",
+        strictRevenue: "0% (لا يُسمح بأي إيراد محرم)",
+        aaoifiDebt: "أقل من 30% من القيمة السوقية",
+        djimDebt: "أقل من 33% من القيمة السوقية",
+        strictDebt: "0% (لا ديون ربوية)",
+        aaoifiDeposits: "أقل من 30% من القيمة السوقية",
+        djimDeposits: "أقل من 33% من القيمة السوقية",
+        strictDeposits: "0% (لا ودائع ربوية)",
+        aaoifiDenom: "القيمة السوقية المباشرة",
+        djimDenom: "متوسط القيمة السوقية لـ 24 شهراً (تُستخدم القيمة المباشرة هنا كتقريب)",
+        strictDenom: "عدم التسامح مطلقاً مع الديون والودائع الربوية",
+        aaoifiSuited: "المعيار المؤسسي العالمي ومعظم المستثمرين الملتزمين بالشريعة",
+        djimSuited: "المستثمرون المتبعون لمعايير مؤشرات داو جونز / S&P الإسلامية",
+        strictSuited: "المستثمرون المتحفظون الذين يتجنبون الشركات المختلطة بالكامل",
+      },
+      purification: {
+        whyTitle: "لماذا يجب التطهير؟",
+        whyBody:
+          "وفقاً لمعيار أيوفي الشرعي رقم 21 (البند 3/4/6)، عند امتلاك أسهم في شركة مختلطة جائزة تحصل على إيرادات محرمة عرضية (مثل فوائد بنكية دون 5%)، يجب على المساهم إخراج ما يقابل تلك النسبة لتطهير ماله.",
+        formulaTitle: "طريقة حساب مبلغ التطهير",
+        formulaText: "مبلغ التطهير = الأرباح الموزعة المستلمة × (نسبة الإيرادات غير المتوافقة %)",
+        formulaNote:
+          "استخدم حاسبة التطهير المدمجة داخل تفاصيل أي سهم أو في فاحص المحفظة لحساب المبلغ تلقائياً.",
+        spendingTitle: "مصارف أموال التطهير",
+        spendingBody:
+          "تُصرف أموال التطهير في وجوه البر والمصالح العامة (مثل إعانة الفقراء، العلاج، التعليم، أو المرافق العامة) بنية التخلص من المال الحرام.",
+        warningNote:
+          "تنبيه هام: لا يُحتسب مال التطهير صدقةً تطوعيةً يُرجى بها أجر الصدقة، ولا يجوز احتسابه من الزكاة الواجبة أو سداد الضرائب الشخصية.",
+      },
+      transparency: {
+        intro:
+          "نلتزم بالشفافية الكاملة حول كيفية تحويل البيانات المالية المباشرة إلى نسب شرعية.",
+        debtTitle: "الديون الربوية (totalDebt)",
+        debtBody:
+          "يعتمد الفحص المباشر على حقل totalDebt من Yahoo Finance مقسوماً على القيمة السوقية المباشرة. قد يشمل هذا الحقل أحياناً التزامات إيجار غير ربوية أو صكوكاً إسلامية.",
+        cashTitle: "الودائع الربوية (مؤشر totalCash التحفظي)",
+        cashBody:
+          "لا تفصل بيانات Yahoo Finance بين الودائع البنكية التقليدية والودائع الإسلامية أو النقد غير المدر للفائدة، لذا نستخدم totalCash كمؤشر متحفظ مما قد يجعل التقييم أكثر تشدداً من الواقع.",
+        sectorTitle: "النشاط الأساسي (تصنيف القطاع والصناعة)",
+        sectorBody:
+          "يتم فحص النشاط الأساسي عبر مطابقة تصنيف القطاع والصناعة في Yahoo Finance مع الأنشطة المحرمة (البنوك التقليدية، التأمين، القمار، الخمور، التبغ وغيرها).",
+        verifyTitle: "تحقق دائماً من القوائم المالية الرسمية",
+        verifyBody:
+          "قبل اتخاذ قرار الاستثمار النهائي، راجع التقارير السنوية الرسمية (مثل 10-K) وإيضاحات القوائم المالية للتمييز الدقيق بين الودائع التقليدية والودائع الإسلامية والصكوك.",
+      },
+    },
   },
 };

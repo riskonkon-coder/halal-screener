@@ -7,9 +7,13 @@ import { TRANSLATIONS, type Locale } from "@/lib/i18n";
 
 interface MethodologyFooterProps {
   locale: Locale;
+  onOpenGuide?: () => void;
 }
 
-export default function MethodologyFooter({ locale }: MethodologyFooterProps) {
+export default function MethodologyFooter({
+  locale,
+  onOpenGuide,
+}: MethodologyFooterProps) {
   const t = TRANSLATIONS[locale];
 
   return (
@@ -41,6 +45,16 @@ export default function MethodologyFooter({ locale }: MethodologyFooterProps) {
             </li>
           </ul>
           <p className="mt-3 text-slate-500">{t.footerFxNote}</p>
+          {onOpenGuide && (
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:border-emerald-400/60 hover:bg-emerald-500/20"
+            >
+              <span aria-hidden="true">📖</span>
+              <span>{t.footerGuideButton}</span>
+            </button>
+          )}
         </div>
 
         {/* Data Source & Verification Disclaimer */}

@@ -17,6 +17,7 @@ import FinancialHealthSection from "./FinancialHealthSection";
 import CompareModal from "./CompareModal";
 import FeatureVoteCard from "./FeatureVoteCard";
 import MethodologyFooter from "./MethodologyFooter";
+import ShariahGuideModal from "./ShariahGuideModal";
 import PortfolioScanner, {
   estimateAnnualDividends,
   PORTFOLIO_STORAGE_KEY,
@@ -84,6 +85,8 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   // State for Side-by-Side Comparison mode (max 2 stocks)
   const [compareStocks, setCompareStocks] = useState<Stock[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
+  // State for the Shariah Methodology & Fiqh Evidence Guide modal
+  const [showShariahGuide, setShowShariahGuide] = useState(false);
 
   // State for the Live Global Ticker Lookup bar & autocomplete dropdown
   const [liveTicker, setLiveTicker] = useState("");
@@ -716,10 +719,21 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
       {/* Shariah Standard Switcher (AAOIFI / DJIM / Strict) */}
       <div className="mb-6 flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-300">
-            {t.shariahStandardTitle}
-          </span>
-          <p className="text-xs text-slate-400">{t.shariahStandardDesc}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+              {t.shariahStandardTitle}
+            </span>
+            {/* High-trust trigger badge to open the Shariah Guide & Fiqh Evidence modal */}
+            <button
+              type="button"
+              onClick={() => setShowShariahGuide(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 transition hover:border-emerald-400/60 hover:bg-emerald-500/20"
+            >
+              <span aria-hidden="true">📖</span>
+              <span>{t.shariahGuideButton}</span>
+            </button>
+          </div>
+          <p className="mt-0.5 text-xs text-slate-400">{t.shariahStandardDesc}</p>
         </div>
 
         {/* Segmented switcher bar */}
@@ -1337,11 +1351,22 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         />
       )}
 
+      {/* Shariah Methodology & Fiqh Evidence Guide Modal */}
+      {showShariahGuide && (
+        <ShariahGuideModal
+          locale={locale}
+          onClose={() => setShowShariahGuide(false)}
+        />
+      )}
+
       {/* v4.0 Market Validation & Feature Vote Card */}
       <FeatureVoteCard locale={locale} />
 
       {/* AAOIFI Standard 21 Methodology & Disclaimer Footer */}
-      <MethodologyFooter locale={locale} />
+      <MethodologyFooter
+        locale={locale}
+        onOpenGuide={() => setShowShariahGuide(true)}
+      />
     </div>
   );
 }
