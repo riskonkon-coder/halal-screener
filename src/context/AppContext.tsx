@@ -14,9 +14,11 @@ import type { Locale } from "@/lib/i18n";
 import {
   PORTFOLIO_STORAGE_KEY,
   type PortfolioHolding,
+  type PortfolioHoldingUpdate,
 } from "@/components/PortfolioScanner";
 import {
   TRANSACTIONS_STORAGE_KEY,
+  type PortfolioCurrency,
   type PortfolioTransaction,
   type ZakatSyncPayload,
 } from "@/lib/portfolio";
@@ -27,6 +29,7 @@ import { TRANSLATIONS } from "@/lib/i18n";
 const WATCHLIST_STORAGE_KEY = "halal-screener-watchlist";
 const LOCALE_STORAGE_KEY = "halal-screener-locale";
 const STANDARD_STORAGE_KEY = "halal-screener-standard";
+const PORTFOLIO_CURRENCY_STORAGE_KEY = "halal-screener-portfolio-currency";
 
 interface AppContextValue {
   locale: Locale;
@@ -36,15 +39,13 @@ interface AppContextValue {
   savedWatchlist: Stock[];
   toggleWatchlist: (stock: Stock) => void;
   isInWatchlist: (ticker: string) => boolean;
+  portfolioCurrency: PortfolioCurrency;
+  setPortfolioCurrency: (currency: PortfolioCurrency) => void;
   portfolioHoldings: PortfolioHolding[];
   addPortfolioHolding: (holding: PortfolioHolding) => void;
   updatePortfolioHolding: (
     ticker: string,
-    updates: {
-      amount: number;
-      annualDividends?: number;
-      customNonCompliantPct?: number;
-    }
+    updates: PortfolioHoldingUpdate
   ) => void;
   removePortfolioHolding: (ticker: string) => void;
   isInPortfolio: (ticker: string) => boolean;
@@ -73,6 +74,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [shariahStandard, setShariahStandard] =
     useState<ShariahStandard>("AAOIFI");
   const [savedWatchlist, setSavedWatchlist] = useState<Stock[]>([]);
+  const [portfolioCurrency, setPortfolioCurrency] =
+    useState<PortfolioCurrency>("USD");
   const [portfolioHoldings, setPortfolioHoldings] = useState<
     PortfolioHolding[]
   >([]);
@@ -108,6 +111,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (rawWatchlist) {
         const parsed = JSON.parse(rawWatchlist);
         if (Array.isArray(parsed)) setSavedWatchlist(parsed as Stock[]);
+      }
+
+      const savedPortfolioCurrency = window.localStorage.getItem(
+        PORTFOLIO_CURRENCY_STORAGE_KEY
+      );
+      if (savedPortfolioCurrency === "THB" || savedPortfolioCurrency === "USD") {
+        setPortfolioCurrency(savedPortfolioCurrency);
       }
 
       const rawPortfolio = window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
@@ -169,6 +179,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!isHydrated) return;
     try {
       window.localStorage.setItem(
+        PORTFOLIO_CURRENCY_STORAGE_KEY,
+        portfolioCurrency
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [portfolioCurrency, isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      window.localStorage.setItem(
         PORTFOLIO_STORAGE_KEY,
         JSON.stringify(portfolioHoldings)
       );
@@ -217,14 +239,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updatePortfolioHolding = useCallback(
-    (
-      ticker: string,
-      updates: {
-        amount: number;
-        annualDividends?: number;
-        customNonCompliantPct?: number;
-      }
-    ) => {
+    (ticker: string, updates: PortfolioHoldingUpdate) => {
       setPortfolioHoldings((prev) =>
         prev.map((h) =>
           h.stock.ticker === ticker ? { ...h, ...updates } : h
@@ -315,6 +330,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         savedWatchlist,
         toggleWatchlist,
         isInWatchlist,
+        portfolioCurrency,
+        setPortfolioCurrency,
         portfolioHoldings,
         addPortfolioHolding,
         updatePortfolioHolding,

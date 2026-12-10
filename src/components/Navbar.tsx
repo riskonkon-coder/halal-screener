@@ -41,12 +41,12 @@ const NAV_LABELS: Record<
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { locale, setLocale, portfolioHoldings, savedWatchlist } =
-    useAppContext();
+  const { locale, setLocale, portfolioHoldings } = useAppContext();
 
   const labels = NAV_LABELS[locale];
   const isRtl = locale === "ar";
-  const savedCount = portfolioHoldings.length + savedWatchlist.length;
+  // Only count owned portfolio holdings — keep Watchlist separate
+  const portfolioCount = portfolioHoldings.length;
 
   const navItems = [
     { href: "/", label: labels.screener, match: (p: string) => p === "/" },
@@ -64,7 +64,7 @@ export default function Navbar() {
       href: "/portfolio",
       label: labels.portfolio,
       match: (p: string) => p.startsWith("/portfolio"),
-      badge: savedCount > 0 ? savedCount : undefined,
+      badge: portfolioCount > 0 ? portfolioCount : undefined,
     },
     {
       href: "/shariah-guide",

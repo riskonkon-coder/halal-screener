@@ -164,6 +164,18 @@ export interface TranslationDictionary {
   portfolioEditButton: string;
   portfolioSaveButton: string;
   portfolioRemoveButton: string;
+  portfolioCurrencyLabel: string;
+  portfolioPurchaseDateLabel: string;
+  portfolioQuantityLabel: string;
+  portfolioQuantityPlaceholder: string;
+  portfolioQuantityShort: string;
+  portfolioHawlLabel: string;
+  portfolioHawlDaysUnit: string;
+  portfolioHawlCompletionLabel: string;
+  portfolioHawlStatusHolding: string;
+  portfolioHawlStatusApproaching: string;
+  portfolioHawlStatusComplete: string;
+  portfolioHawlMissingPrompt: string;
 
   // Feature Vote Card (v4.0 Market Validation)
   feedbackBadge: string;
@@ -517,6 +529,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     portfolioEditButton: "Edit",
     portfolioSaveButton: "Save",
     portfolioRemoveButton: "Remove",
+    portfolioCurrencyLabel: "Currency",
+    portfolioPurchaseDateLabel: "Purchase Date (Optional)",
+    portfolioQuantityLabel: "Quantity / Shares (Optional)",
+    portfolioQuantityPlaceholder: "e.g., 10",
+    portfolioQuantityShort: "Qty",
+    portfolioHawlLabel: "Hawl (حول)",
+    portfolioHawlDaysUnit: "days",
+    portfolioHawlCompletionLabel: "Est. Hawl date",
+    portfolioHawlStatusHolding: "Holding",
+    portfolioHawlStatusApproaching: "Approaching Hawl",
+    portfolioHawlStatusComplete: "Hawl Complete",
+    portfolioHawlMissingPrompt: "No purchase date — edit to track Hawl (حول)",
 
     feedbackBadge: "v4.0 Roadmap",
     feedbackTitle: "Help Shape v4.0 (Vote Next Feature)",
@@ -884,6 +908,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     portfolioEditButton: "แก้ไข",
     portfolioSaveButton: "บันทึก",
     portfolioRemoveButton: "ลบ",
+    portfolioCurrencyLabel: "สกุลเงิน",
+    portfolioPurchaseDateLabel: "วันที่ซื้อ (ไม่บังคับ)",
+    portfolioQuantityLabel: "จำนวนหุ้น/หน่วย (ไม่บังคับ)",
+    portfolioQuantityPlaceholder: "เช่น 10",
+    portfolioQuantityShort: "จำนวน",
+    portfolioHawlLabel: "ฮาวล์ (حول)",
+    portfolioHawlDaysUnit: "วัน",
+    portfolioHawlCompletionLabel: "ครบฮาวล์โดยประมาณ",
+    portfolioHawlStatusHolding: "กำลังถือครอง",
+    portfolioHawlStatusApproaching: "ใกล้ครบฮาวล์",
+    portfolioHawlStatusComplete: "ครบฮาวล์แล้ว",
+    portfolioHawlMissingPrompt: "ยังไม่ระบุวันที่ซื้อ — กดแก้ไขเพื่อคำนวณฮาวล์ (حول)",
 
     feedbackBadge: "แผนพัฒนา v4.0",
     feedbackTitle: "ร่วมกำหนดทิศทาง v4.0 (โหวตฟีเจอร์ถัดไป)",
@@ -1250,6 +1286,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     portfolioEditButton: "تعديل",
     portfolioSaveButton: "حفظ",
     portfolioRemoveButton: "حذف",
+    portfolioCurrencyLabel: "العملة",
+    portfolioPurchaseDateLabel: "تاريخ الشراء (اختياري)",
+    portfolioQuantityLabel: "الكمية / الأسهم (اختياري)",
+    portfolioQuantityPlaceholder: "مثل 10",
+    portfolioQuantityShort: "الكمية",
+    portfolioHawlLabel: "الحول",
+    portfolioHawlDaysUnit: "يوم",
+    portfolioHawlCompletionLabel: "تاريخ اكتمال الحول",
+    portfolioHawlStatusHolding: "قيد الاحتفاظ",
+    portfolioHawlStatusApproaching: "يقترب من الحول",
+    portfolioHawlStatusComplete: "اكتمل الحول",
+    portfolioHawlMissingPrompt: "لم يُحدد تاريخ الشراء — اضغط للتعديل لحساب الحول",
 
     feedbackBadge: "خارطة طريق v4.0",
     feedbackTitle: "ساهم في تشكيل v4.0 (صوّت للميزة القادمة)",

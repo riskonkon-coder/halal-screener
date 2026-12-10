@@ -10,9 +10,18 @@ import {
   type ShariahStandard,
 } from "@/lib/shariah";
 import { TRANSLATIONS, type Locale } from "@/lib/i18n";
+import {
+  computeHawlInfo,
+  convertCurrency,
+  HAWL_DAYS,
+  type PortfolioCurrency,
+} from "@/lib/portfolio";
 
 // Key used to persist portfolio holdings in browser localStorage
 export const PORTFOLIO_STORAGE_KEY = "halal-screener-portfolio";
+
+// Default USD/THB fallback rate for aggregating mixed-currency holdings
+const DEFAULT_USD_TO_THB = 34.5;
 
 // Shape of a single stock position stored in the user's portfolio
 export interface PortfolioHolding {
@@ -21,6 +30,25 @@ export interface PortfolioHolding {
   annualDividends?: number;
   // Optional override for Tathir purification % (defaults to stock.nonCompliantRevenuePct)
   customNonCompliantPct?: number;
+  // Optional purchase date (ISO YYYY-MM-DD) used for 354-day Hijri Hawl tracking
+  purchaseDate?: string;
+  // Optional share/unit quantity
+  quantity?: number;
+  // Optional average price per unit (derived when amount & quantity are both provided)
+  pricePerUnit?: number;
+  // Currency unit for this holding ("USD" | "THB")
+  currency?: PortfolioCurrency;
+}
+
+// Editable fields for updating an existing portfolio holding
+export interface PortfolioHoldingUpdate {
+  amount: number;
+  annualDividends?: number;
+  customNonCompliantPct?: number;
+  purchaseDate?: string;
+  quantity?: number;
+  pricePerUnit?: number;
+  currency?: PortfolioCurrency;
 }
 
 interface PortfolioScannerProps {
@@ -28,15 +56,12 @@ interface PortfolioScannerProps {
   availableStocks: Stock[];
   standard: ShariahStandard;
   locale: Locale;
+  portfolioCurrency?: PortfolioCurrency;
+  onCurrencyChange?: (currency: PortfolioCurrency) => void;
+  prefillTicker?: string | null;
+  onPrefillConsumed?: () => void;
   onAddHolding: (holding: PortfolioHolding) => void;
-  onUpdateHolding: (
-    ticker: string,
-    updates: {
-      amount: number;
-      annualDividends?: number;
-      customNonCompliantPct?: number;
-    }
-  ) => void;
+  onUpdateHolding: (ticker: string, updates: PortfolioHoldingUpdate) => void;
   onRemoveHolding: (ticker: string) => void;
   onSelectStock: (stock: Stock) => void;
 }
@@ -58,12 +83,17 @@ export function estimateAnnualDividends(
   return Number(((amount * yieldPct) / 100).toFixed(2));
 }
 
-// Helper: formats currency-like numbers with commas and 2 decimals
-function formatMoney(value: number): string {
-  return value.toLocaleString("en-US", {
+// Helper: formats monetary figures with explicit currency symbol + code (e.g. "$18,000.00 USD" or "฿18,000.00 THB")
+function formatMoneyWithCurrency(
+  value: number,
+  currency: PortfolioCurrency
+): string {
+  const symbol = currency === "THB" ? "฿" : "$";
+  const formatted = value.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  return `${symbol}${formatted} ${currency}`;
 }
 
 export default function PortfolioScanner({
@@ -71,6 +101,10 @@ export default function PortfolioScanner({
   availableStocks,
   standard,
   locale,
+  portfolioCurrency = "USD",
+  onCurrencyChange,
+  prefillTicker,
+  onPrefillConsumed,
   onAddHolding,
   onUpdateHolding,
   onRemoveHolding,
@@ -79,10 +113,27 @@ export default function PortfolioScanner({
   const t = TRANSLATIONS[locale];
   const thresholds = SHARIAH_STANDARDS[standard];
 
+  // Active display currency (falls back to local state if parent doesn't control it)
+  const [localCurrency, setLocalCurrency] =
+    useState<PortfolioCurrency>(portfolioCurrency);
+  const activeCurrency = onCurrencyChange ? portfolioCurrency : localCurrency;
+  const handleCurrencyChange = (next: PortfolioCurrency) => {
+    if (onCurrencyChange) {
+      onCurrencyChange(next);
+    } else {
+      setLocalCurrency(next);
+    }
+    setHoldingCurrencyInput(next);
+  };
+
   // Add Holding form state
   const [tickerInput, setTickerInput] = useState("");
   const [amountInput, setAmountInput] = useState("");
+  const [holdingCurrencyInput, setHoldingCurrencyInput] =
+    useState<PortfolioCurrency>(activeCurrency);
   const [dividendsInput, setDividendsInput] = useState("");
+  const [purchaseDateInput, setPurchaseDateInput] = useState("");
+  const [quantityInput, setQuantityInput] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -94,8 +145,21 @@ export default function PortfolioScanner({
   // Inline edit state for an existing holding card
   const [editingTicker, setEditingTicker] = useState<string | null>(null);
   const [editAmount, setEditAmount] = useState("");
+  const [editCurrency, setEditCurrency] =
+    useState<PortfolioCurrency>(activeCurrency);
   const [editDividends, setEditDividends] = useState("");
   const [editCustomPct, setEditCustomPct] = useState("");
+  const [editPurchaseDate, setEditPurchaseDate] = useState("");
+  const [editQuantity, setEditQuantity] = useState("");
+
+  // Pre-fill ticker when user clicks "+ Move to Portfolio" from the Watchlist tab
+  useEffect(() => {
+    if (prefillTicker && prefillTicker.trim().length > 0) {
+      setTickerInput(prefillTicker.trim().toUpperCase());
+      setShowSuggestions(false);
+      onPrefillConsumed?.();
+    }
+  }, [prefillTicker, onPrefillConsumed]);
 
   // Debounced autocomplete via /api/search when typing a ticker or company name
   useEffect(() => {
@@ -206,16 +270,35 @@ export default function PortfolioScanner({
           ? parsedDiv
           : estimateAnnualDividends(stock, parsedAmount);
 
+      // Parse optional quantity and purchase date
+      const trimmedQty = quantityInput.trim();
+      const parsedQty = trimmedQty === "" ? undefined : Number(trimmedQty);
+      const finalQty =
+        parsedQty !== undefined && Number.isFinite(parsedQty) && parsedQty > 0
+          ? parsedQty
+          : undefined;
+      const finalDate = purchaseDateInput.trim() || undefined;
+      const derivedPrice =
+        finalQty !== undefined
+          ? Number((parsedAmount / finalQty).toFixed(4))
+          : undefined;
+
       onAddHolding({
         stock,
         amount: parsedAmount,
         annualDividends: finalDividends,
+        purchaseDate: finalDate,
+        quantity: finalQty,
+        pricePerUnit: derivedPrice,
+        currency: holdingCurrencyInput,
       });
 
       // Reset inputs on success
       setTickerInput("");
       setAmountInput("");
       setDividendsInput("");
+      setPurchaseDateInput("");
+      setQuantityInput("");
       setSuggestions([]);
     } catch {
       setFormError(t.portfolioErrorNetwork);
@@ -228,6 +311,7 @@ export default function PortfolioScanner({
   function startEditing(holding: PortfolioHolding) {
     setEditingTicker(holding.stock.ticker);
     setEditAmount(String(holding.amount));
+    setEditCurrency(holding.currency ?? activeCurrency);
     setEditDividends(
       holding.annualDividends !== undefined ? String(holding.annualDividends) : ""
     );
@@ -235,6 +319,10 @@ export default function PortfolioScanner({
       holding.customNonCompliantPct !== undefined
         ? String(holding.customNonCompliantPct)
         : ""
+    );
+    setEditPurchaseDate(holding.purchaseDate ?? "");
+    setEditQuantity(
+      holding.quantity !== undefined ? String(holding.quantity) : ""
     );
   }
 
@@ -247,9 +335,21 @@ export default function PortfolioScanner({
     const parsedDiv = trimmedDiv === "" ? undefined : Number(trimmedDiv);
     const trimmedPct = editCustomPct.trim();
     const parsedPct = trimmedPct === "" ? undefined : Number(trimmedPct);
+    const trimmedQty = editQuantity.trim();
+    const parsedQty = trimmedQty === "" ? undefined : Number(trimmedQty);
+    const finalQty =
+      parsedQty !== undefined && Number.isFinite(parsedQty) && parsedQty > 0
+        ? parsedQty
+        : undefined;
+    const finalDate = editPurchaseDate.trim() || undefined;
+    const derivedPrice =
+      finalQty !== undefined
+        ? Number((parsedAmount / finalQty).toFixed(4))
+        : undefined;
 
     onUpdateHolding(ticker, {
       amount: parsedAmount,
+      currency: editCurrency,
       annualDividends:
         parsedDiv !== undefined && Number.isFinite(parsedDiv) && parsedDiv >= 0
           ? parsedDiv
@@ -261,36 +361,62 @@ export default function PortfolioScanner({
         parsedPct <= 100
           ? parsedPct
           : undefined,
+      purchaseDate: finalDate,
+      quantity: finalQty,
+      pricePerUnit: derivedPrice,
     });
     setEditingTicker(null);
   }
 
-  // --- Weighted Portfolio Risk Analysis ---
-  const totalValue = holdings.reduce((sum, h) => sum + h.amount, 0);
+  // --- Weighted Portfolio Risk Analysis (normalized into activeCurrency) ---
+  const totalValue = holdings.reduce((sum, h) => {
+    const hCurrency = h.currency ?? activeCurrency;
+    return sum + convertCurrency(h.amount, hCurrency, activeCurrency, DEFAULT_USD_TO_THB);
+  }, 0);
 
-  // Pair each holding with its weight and active Shariah screening result
+  // Pair each holding with its weight, active Shariah screening result, and Hawl status
   const evaluatedHoldings = holdings.map((holding) => {
-    const weight = totalValue > 0 ? holding.amount / totalValue : 0;
+    const holdingCurrency = holding.currency ?? activeCurrency;
+    const normalizedAmount = convertCurrency(
+      holding.amount,
+      holdingCurrency,
+      activeCurrency,
+      DEFAULT_USD_TO_THB
+    );
+    const weight = totalValue > 0 ? normalizedAmount / totalValue : 0;
     const result = screenStock(holding.stock, standard);
     const effectiveDividends = holding.annualDividends ?? 0;
     const effectivePurificationPct =
       holding.customNonCompliantPct ?? holding.stock.nonCompliantRevenuePct;
     const purificationAmount =
       effectiveDividends * (effectivePurificationPct / 100);
+    const normalizedPurification = convertCurrency(
+      purificationAmount,
+      holdingCurrency,
+      activeCurrency,
+      DEFAULT_USD_TO_THB
+    );
+    const hawl = holding.purchaseDate
+      ? computeHawlInfo(holding.purchaseDate)
+      : null;
 
     return {
       holding,
+      holdingCurrency,
+      normalizedAmount,
       weight,
       result,
       effectivePurificationPct,
       purificationAmount,
+      normalizedPurification,
+      hawl,
     };
   });
 
   // Halal vs Not Halal allocation by investment weight
   const halalValue = evaluatedHoldings
     .filter((item) => item.result.status === "Halal")
-    .reduce((sum, item) => sum + item.holding.amount, 0);
+    .reduce((sum, item) => sum + item.normalizedAmount, 0);
   const halalPct = totalValue > 0 ? (halalValue / totalValue) * 100 : 0;
   const notHalalPct = totalValue > 0 ? 100 - halalPct : 0;
 
@@ -309,9 +435,9 @@ export default function PortfolioScanner({
     0
   );
 
-  // Total portfolio purification (Tathir) across all holdings
+  // Total portfolio purification (Tathir) across all holdings in activeCurrency
   const totalPurification = evaluatedHoldings.reduce(
-    (sum, item) => sum + item.purificationAmount,
+    (sum, item) => sum + item.normalizedPurification,
     0
   );
 
@@ -338,10 +464,40 @@ export default function PortfolioScanner({
 
   return (
     <section aria-label={t.portfolioTitle} className="space-y-6">
-      {/* Section Header */}
-      <div>
-        <h2 className="text-xl font-bold text-white">{t.portfolioTitle}</h2>
-        <p className="mt-1 text-sm text-slate-400">{t.portfolioSubtitle}</p>
+      {/* Section Header + Portfolio Currency Selector */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-white">{t.portfolioTitle}</h2>
+          <p className="mt-1 text-sm text-slate-400">{t.portfolioSubtitle}</p>
+        </div>
+
+        {/* Display currency toggle (USD / THB) */}
+        <div
+          role="group"
+          aria-label={t.portfolioCurrencyLabel}
+          className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 p-1"
+        >
+          <span className="px-2 text-[11px] font-medium text-slate-400">
+            {t.portfolioCurrencyLabel}:
+          </span>
+          {(["USD", "THB"] as const).map((curr) => {
+            const isActive = activeCurrency === curr;
+            return (
+              <button
+                key={curr}
+                type="button"
+                onClick={() => handleCurrencyChange(curr)}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  isActive
+                    ? "bg-emerald-500 text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {curr === "USD" ? "$ USD" : "฿ THB"}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Add Holding Form */}
@@ -490,6 +646,69 @@ export default function PortfolioScanner({
             />
           </div>
 
+          {/* Holding Currency */}
+          <div>
+            <label
+              htmlFor="portfolio-currency"
+              className="mb-1 block text-xs text-slate-400"
+            >
+              {t.portfolioCurrencyLabel}
+            </label>
+            <select
+              id="portfolio-currency"
+              value={holdingCurrencyInput}
+              onChange={(e) =>
+                setHoldingCurrencyInput(e.target.value as PortfolioCurrency)
+              }
+              className="w-full rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2 text-sm text-slate-100 outline-none transition focus:border-emerald-500/60"
+            >
+              <option value="USD">$ USD</option>
+              <option value="THB">฿ THB</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Second Row: Optional Purchase Date, Optional Quantity, and Submit */}
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {/* Optional Purchase Date (for Hawl calculation) */}
+          <div>
+            <label
+              htmlFor="portfolio-purchase-date"
+              className="mb-1 block text-xs text-slate-400"
+            >
+              {t.portfolioPurchaseDateLabel}
+            </label>
+            <input
+              id="portfolio-purchase-date"
+              type="date"
+              value={purchaseDateInput}
+              onChange={(e) => setPurchaseDateInput(e.target.value)}
+              dir="ltr"
+              className="w-full rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2 text-sm text-slate-100 outline-none transition focus:border-emerald-500/60"
+            />
+          </div>
+
+          {/* Optional Quantity / Shares */}
+          <div>
+            <label
+              htmlFor="portfolio-quantity"
+              className="mb-1 block text-xs text-slate-400"
+            >
+              {t.portfolioQuantityLabel}
+            </label>
+            <input
+              id="portfolio-quantity"
+              type="number"
+              min="0.0001"
+              step="any"
+              value={quantityInput}
+              onChange={(e) => setQuantityInput(e.target.value)}
+              placeholder={t.portfolioQuantityPlaceholder}
+              dir="ltr"
+              className="w-full rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-emerald-500/60"
+            />
+          </div>
+
           {/* Submit button */}
           <div className="flex items-end">
             <button
@@ -529,7 +748,7 @@ export default function PortfolioScanner({
                 {t.portfolioTotalValue}
               </p>
               <p dir="ltr" className="mt-2 font-mono text-2xl font-bold text-white">
-                {formatMoney(totalValue)}
+                {formatMoneyWithCurrency(totalValue, activeCurrency)}
               </p>
             </div>
 
@@ -618,7 +837,7 @@ export default function PortfolioScanner({
               </p>
             </div>
             <div dir="ltr" className="shrink-0 font-mono text-2xl font-bold text-amber-300">
-              {formatMoney(totalPurification)}
+              {formatMoneyWithCurrency(totalPurification, activeCurrency)}
             </div>
           </div>
 
@@ -632,10 +851,12 @@ export default function PortfolioScanner({
               {evaluatedHoldings.map(
                 ({
                   holding,
+                  holdingCurrency,
                   weight,
                   result,
                   effectivePurificationPct,
                   purificationAmount,
+                  hawl,
                 }) => {
                   const isHalal = result.status === "Halal";
                   const isEditing = editingTicker === holding.stock.ticker;
@@ -671,6 +892,14 @@ export default function PortfolioScanner({
                                 {(weight * 100).toFixed(1)}%
                               </span>
                             </span>
+                            {holding.quantity !== undefined && holding.quantity > 0 && (
+                              <span className="rounded bg-slate-800/80 px-2 py-0.5 text-[11px] text-slate-300">
+                                {t.portfolioQuantityShort}:{" "}
+                                <span dir="ltr" className="inline-block font-mono">
+                                  {holding.quantity}
+                                </span>
+                              </span>
+                            )}
                           </div>
                           <p className="mt-1 truncate text-xs text-slate-400">
                             <span dir="ltr" className="inline-block">
@@ -686,7 +915,7 @@ export default function PortfolioScanner({
                               {t.portfolioAmountLabel}
                             </span>
                             <span dir="ltr" className="font-mono font-semibold text-white">
-                              {formatMoney(holding.amount)}
+                              {formatMoneyWithCurrency(holding.amount, holdingCurrency)}
                             </span>
                           </div>
 
@@ -705,9 +934,16 @@ export default function PortfolioScanner({
                               {t.portfolioDividendsShort}
                             </span>
                             <span dir="ltr" className="font-mono text-slate-200">
-                              {formatMoney(holding.annualDividends ?? 0)} (
-                              {effectivePurificationPct.toFixed(1)}% →{" "}
-                              {formatMoney(purificationAmount)})
+                              {formatMoneyWithCurrency(
+                                holding.annualDividends ?? 0,
+                                holdingCurrency
+                              )}{" "}
+                              ({effectivePurificationPct.toFixed(1)}% →{" "}
+                              {formatMoneyWithCurrency(
+                                purificationAmount,
+                                holdingCurrency
+                              )}
+                              )
                             </span>
                           </div>
 
@@ -734,61 +970,156 @@ export default function PortfolioScanner({
                         </div>
                       </div>
 
-                      {/* Inline Edit Panel for Amount, Annual Dividends, and Custom Purification % */}
+                      {/* Unified 354-day Hijri Hawl Status Row */}
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5 text-[11px]">
+                        {hawl ? (
+                          <>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-medium text-slate-400">
+                                {t.portfolioHawlLabel}:
+                              </span>
+                              <span
+                                className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                  hawl.status === "complete"
+                                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                                    : hawl.status === "approaching"
+                                    ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                                    : "border-sky-500/30 bg-sky-500/10 text-sky-300"
+                                }`}
+                              >
+                                {hawl.status === "complete"
+                                  ? t.portfolioHawlStatusComplete
+                                  : hawl.status === "approaching"
+                                  ? t.portfolioHawlStatusApproaching
+                                  : t.portfolioHawlStatusHolding}
+                              </span>
+                              <span dir="ltr" className="font-mono text-slate-200">
+                                {hawl.daysHeld} / {HAWL_DAYS} {t.portfolioHawlDaysUnit}
+                              </span>
+                            </div>
+                            {hawl.completionDate && (
+                              <span className="text-slate-400">
+                                {t.portfolioHawlCompletionLabel}:{" "}
+                                <span dir="ltr" className="font-mono text-slate-300">
+                                  {hawl.completionDate}
+                                </span>
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => startEditing(holding)}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/70 px-2.5 py-0.5 text-[11px] text-slate-400 transition hover:border-emerald-500/40 hover:text-emerald-300"
+                          >
+                            <span>🗓️</span>
+                            <span>{t.portfolioHawlMissingPrompt}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Inline Edit Panel for Amount, Currency, Dividends, Purification %, Purchase Date & Quantity */}
                       {isEditing && (
-                        <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-slate-800 pt-3 sm:grid-cols-4">
-                          <div>
-                            <label className="mb-1 block text-[11px] text-slate-400">
-                              {t.portfolioAmountLabel}
-                            </label>
-                            <input
-                              type="number"
-                              min="0.01"
-                              step="any"
-                              value={editAmount}
-                              onChange={(e) => setEditAmount(e.target.value)}
-                              dir="ltr"
-                              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
-                            />
+                        <div className="mt-3 space-y-2.5 border-t border-slate-800 pt-3">
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
+                            <div>
+                              <label className="mb-1 block text-[11px] text-slate-400">
+                                {t.portfolioAmountLabel}
+                              </label>
+                              <input
+                                type="number"
+                                min="0.01"
+                                step="any"
+                                value={editAmount}
+                                onChange={(e) => setEditAmount(e.target.value)}
+                                dir="ltr"
+                                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
+                              />
+                            </div>
+                            <div>
+                              <label className="mb-1 block text-[11px] text-slate-400">
+                                {t.portfolioCurrencyLabel}
+                              </label>
+                              <select
+                                value={editCurrency}
+                                onChange={(e) =>
+                                  setEditCurrency(e.target.value as PortfolioCurrency)
+                                }
+                                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
+                              >
+                                <option value="USD">$ USD</option>
+                                <option value="THB">฿ THB</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="mb-1 block text-[11px] text-slate-400">
+                                {t.portfolioDividendsLabel}
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                value={editDividends}
+                                onChange={(e) => setEditDividends(e.target.value)}
+                                dir="ltr"
+                                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
+                              />
+                            </div>
+                            <div>
+                              <label className="mb-1 block text-[11px] text-slate-400">
+                                {t.portfolioCustomPctLabel}
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="0.1"
+                                value={editCustomPct}
+                                onChange={(e) => setEditCustomPct(e.target.value)}
+                                placeholder={String(holding.stock.nonCompliantRevenuePct)}
+                                dir="ltr"
+                                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
+                              />
+                            </div>
                           </div>
-                          <div>
-                            <label className="mb-1 block text-[11px] text-slate-400">
-                              {t.portfolioDividendsLabel}
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              step="any"
-                              value={editDividends}
-                              onChange={(e) => setEditDividends(e.target.value)}
-                              dir="ltr"
-                              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
-                            />
-                          </div>
-                          <div>
-                            <label className="mb-1 block text-[11px] text-slate-400">
-                              {t.portfolioCustomPctLabel}
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              max="100"
-                              step="0.1"
-                              value={editCustomPct}
-                              onChange={(e) => setEditCustomPct(e.target.value)}
-                              placeholder={String(holding.stock.nonCompliantRevenuePct)}
-                              dir="ltr"
-                              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
-                            />
-                          </div>
-                          <div className="flex items-end">
-                            <button
-                              type="button"
-                              onClick={() => saveEditing(holding.stock.ticker)}
-                              className="w-full rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/30"
-                            >
-                              {t.portfolioSaveButton}
-                            </button>
+
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                            <div>
+                              <label className="mb-1 block text-[11px] text-slate-400">
+                                {t.portfolioPurchaseDateLabel}
+                              </label>
+                              <input
+                                type="date"
+                                value={editPurchaseDate}
+                                onChange={(e) => setEditPurchaseDate(e.target.value)}
+                                dir="ltr"
+                                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
+                              />
+                            </div>
+                            <div>
+                              <label className="mb-1 block text-[11px] text-slate-400">
+                                {t.portfolioQuantityLabel}
+                              </label>
+                              <input
+                                type="number"
+                                min="0.0001"
+                                step="any"
+                                value={editQuantity}
+                                onChange={(e) => setEditQuantity(e.target.value)}
+                                placeholder={t.portfolioQuantityPlaceholder}
+                                dir="ltr"
+                                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
+                              />
+                            </div>
+                            <div className="flex items-end">
+                              <button
+                                type="button"
+                                onClick={() => saveEditing(holding.stock.ticker)}
+                                className="w-full rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/30"
+                              >
+                                {t.portfolioSaveButton}
+                              </button>
+                            </div>
                           </div>
                         </div>
                       )}
