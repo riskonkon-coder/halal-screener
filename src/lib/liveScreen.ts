@@ -109,6 +109,54 @@ function toMarketCapPct(amount: number | undefined, marketCap: number): number {
   return Number(((amount / marketCap) * 100).toFixed(2));
 }
 
+// Helper: extracts standard FCF (operatingCashFlow - |capitalExpenditure|) from the latest valid cash-flow entry
+function computeStandardFcf(entries: unknown): number | undefined {
+  if (!Array.isArray(entries)) return undefined;
+
+  // Iterate from newest to oldest to find the most recent entry with both fields
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i] as {
+      operatingCashFlow?: unknown;
+      capitalExpenditure?: unknown;
+    } | null;
+
+    if (
+      typeof entry?.operatingCashFlow === "number" &&
+      Number.isFinite(entry.operatingCashFlow) &&
+      typeof entry?.capitalExpenditure === "number" &&
+      Number.isFinite(entry.capitalExpenditure)
+    ) {
+      return entry.operatingCashFlow - Math.abs(entry.capitalExpenditure);
+    }
+  }
+
+  return undefined;
+}
+
+// Helper: fetches standard FCF from TTM cash flow statement first, then latest annual
+async function fetchStandardFreeCashFlow(ticker: string): Promise<number | undefined> {
+  // Look back 2 years so both trailing (TTM) and latest annual statements are included
+  const period1 = new Date(Date.now() - 2 * 365 * 24 * 60 * 60 * 1000);
+
+  for (const type of ["trailing", "annual"] as const) {
+    try {
+      const series = await yahooFinance.fundamentalsTimeSeries(ticker, {
+        period1,
+        type,
+        module: "cash-flow",
+      });
+      const fcf = computeStandardFcf(series);
+      if (fcf !== undefined) {
+        return fcf;
+      }
+    } catch {
+      // Ignore cash-flow lookup failures and try the next source/fallback
+    }
+  }
+
+  return undefined;
+}
+
 // Allowed ticker symbol format (e.g. AAPL, PTT.BK, BRK-B, ^GSPC, GC=F)
 export const TICKER_REGEX = /^[A-Z0-9.^=-]{1,15}$/;
 
@@ -124,17 +172,20 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
   }
 
   try {
-    // 1. Fetch company profile, market cap, key statistics, financial ratios, and annual income history
-    const summary = await yahooFinance.quoteSummary(ticker, {
-      modules: [
-        "assetProfile",
-        "summaryDetail",
-        "defaultKeyStatistics",
-        "financialData",
-        "price",
-        "incomeStatementHistory",
-      ],
-    });
+    // 1. Fetch company profile, market cap, key statistics, financial ratios, annual income history, and standard FCF
+    const [summary, standardFreeCashFlow] = await Promise.all([
+      yahooFinance.quoteSummary(ticker, {
+        modules: [
+          "assetProfile",
+          "summaryDetail",
+          "defaultKeyStatistics",
+          "financialData",
+          "price",
+          "incomeStatementHistory",
+        ],
+      }),
+      fetchStandardFreeCashFlow(ticker),
+    ]);
 
     const profile = summary.assetProfile;
     const detail = summary.summaryDetail;
@@ -237,11 +288,14 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
       profitMarginPct: toFiniteNumber(financial?.profitMargins, 100),
       revenueGrowthPct: toFiniteNumber(financial?.revenueGrowth, 100),
       dividendYieldPct: toFiniteNumber(detail?.dividendYield, 100),
+      // Prefer standard FCF (operatingCashFlow - |capEx|) over Yahoo's levered financialData.freeCashflow
       freeCashFlow:
-        typeof financial?.freeCashflow === "number" &&
-        Number.isFinite(financial.freeCashflow)
-          ? financial.freeCashflow * fxRate
-          : undefined,
+        standardFreeCashFlow !== undefined
+          ? standardFreeCashFlow * fxRate
+          : typeof financial?.freeCashflow === "number" &&
+              Number.isFinite(financial.freeCashflow)
+            ? financial.freeCashflow * fxRate
+            : undefined,
       debtToEquityPct: toFiniteNumber(financial?.debtToEquity),
       fiftyTwoWeekLow: toFiniteNumber(detail?.fiftyTwoWeekLow),
       fiftyTwoWeekHigh: toFiniteNumber(detail?.fiftyTwoWeekHigh),
