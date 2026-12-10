@@ -360,12 +360,12 @@ export default function ZakatCalculatorModal({
                 </div>
               </div>
 
-              {/* Editable Gold / Silver price input (supports Thai 96.5% Baht weight when THB + Gold) */}
+              {/* Editable Gold / Silver price input (shows Gold Type selector whenever currency === 'THB', regardless of language) */}
               <div>
-                {currency === "THB" && nisabStandard === "gold" && (
+                {currency === "THB" && (
                   <div className="mb-2">
                     <label className="mb-1 block text-[11px] font-medium text-slate-400">
-                      {z.thaiGoldModeLabel}
+                      {z.goldTypeLabel}
                     </label>
                     <div className="flex flex-wrap gap-1.5">
                       <button
@@ -377,7 +377,7 @@ export default function ZakatCalculatorModal({
                             : "border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200"
                         }`}
                       >
-                        {z.thaiGold965Option}
+                        {z.thaiGoldLabel}
                       </button>
                       <button
                         type="button"
@@ -388,7 +388,7 @@ export default function ZakatCalculatorModal({
                             : "border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200"
                         }`}
                       >
-                        {z.thaiGold9999Option}
+                        {z.pureGoldLabel}
                       </button>
                     </div>
                   </div>
@@ -397,7 +397,7 @@ export default function ZakatCalculatorModal({
                 {isThai965Mode ? (
                   <>
                     <label className="mb-1.5 block text-[11px] font-medium text-slate-400">
-                      {z.thaiGoldBahtPriceLabel} (THB)
+                      {z.goldPricePerBahtLabel}
                     </label>
                     <input
                       type="number"
@@ -419,14 +419,18 @@ export default function ZakatCalculatorModal({
                       (≈ {THAI_GOLD_NISAB_BAHT.toFixed(2)}{" "}
                       {z.thaiGoldNisabBahtUnit})
                     </p>
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      {z.goldConversionHint}
+                    </p>
                   </>
                 ) : (
                   <>
                     <label className="mb-1.5 block text-[11px] font-medium text-slate-400">
                       {nisabStandard === "gold"
-                        ? z.pricePerGramGold
-                        : z.pricePerGramSilver}{" "}
-                      ({currency})
+                        ? currency === "THB"
+                          ? z.goldPricePerGramLabel
+                          : `${z.pricePerGramGold} (${currency})`
+                        : `${z.pricePerGramSilver} (${currency})`}
                     </label>
                     <input
                       type="number"
@@ -763,7 +767,9 @@ export default function ZakatCalculatorModal({
 
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-400">
-                  {z.goldSilverLabel} ({currency})
+                  {currency === "THB"
+                    ? z.goldValueLabel
+                    : `${z.goldSilverLabel} (${currency})`}
                 </label>
                 <input
                   type="number"
@@ -775,14 +781,17 @@ export default function ZakatCalculatorModal({
                   className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500/60"
                 />
 
-                {/* Optional Thai Gold 96.5% Baht & Salung weight helper (1 Baht = 4 Salung) */}
+                {/* Optional Thai Gold 96.5% Baht & Salung weight helper (shown whenever currency === 'THB') */}
                 {currency === "THB" && (
                   <div className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/5 p-2">
                     <div className="mb-1.5 text-[10px] font-medium text-amber-300/90">
                       {z.thaiGoldWeightHelperLabel}
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                      <div>
+                        <label className="mb-1 block text-[10px] text-slate-400">
+                          {z.thaiGoldWeightLabel}
+                        </label>
                         <input
                           type="number"
                           min="0"
@@ -797,9 +806,11 @@ export default function ZakatCalculatorModal({
                           placeholder="0"
                           className="w-full rounded border border-slate-800 bg-slate-950 px-2 py-1 text-xs text-slate-100 outline-none focus:border-amber-400/60"
                         />
-                        <span className="shrink-0">{z.thaiGoldBahtUnit}</span>
-                      </label>
-                      <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] text-slate-400">
+                          {z.thaiGoldSalungLabel}
+                        </label>
                         <input
                           type="number"
                           min="0"
@@ -814,8 +825,7 @@ export default function ZakatCalculatorModal({
                           placeholder="0"
                           className="w-full rounded border border-slate-800 bg-slate-950 px-2 py-1 text-xs text-slate-100 outline-none focus:border-amber-400/60"
                         />
-                        <span className="shrink-0">{z.thaiGoldSalungUnit}</span>
-                      </label>
+                      </div>
                     </div>
                   </div>
                 )}

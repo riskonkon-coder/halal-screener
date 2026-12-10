@@ -212,6 +212,15 @@ export interface ZakatCalculatorContent {
   nisabSilverOption: string;
   pricePerGramGold: string;
   pricePerGramSilver: string;
+  goldTypeLabel: string;
+  thaiGoldLabel: string;
+  pureGoldLabel: string;
+  goldPricePerBahtLabel: string;
+  goldPricePerGramLabel: string;
+  thaiGoldWeightLabel: string;
+  thaiGoldSalungLabel: string;
+  goldValueLabel: string;
+  goldConversionHint: string;
   thaiGoldModeLabel: string;
   thaiGold965Option: string;
   thaiGold9999Option: string;
@@ -650,6 +659,16 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       nisabSilverOption: "Silver (595g)",
       pricePerGramGold: "Gold Price / Gram",
       pricePerGramSilver: "Silver Price / Gram",
+      goldTypeLabel: "Gold Type",
+      thaiGoldLabel: "Thai Gold 96.5% (Baht)",
+      pureGoldLabel: "Pure Gold 99.99% (Gram)",
+      goldPricePerBahtLabel: "Gold Price / 1 Baht (THB)",
+      goldPricePerGramLabel: "Gold Price / Gram (THB)",
+      thaiGoldWeightLabel: "Thai Gold Weight (Baht)",
+      thaiGoldSalungLabel: "Salung (Optional)",
+      goldValueLabel: "Gold & Silver Value (THB)",
+      goldConversionHint:
+        "1 Baht of 96.5% gold ≈ 14.71g pure gold. 85g Nisab ≈ 5.78 Baht.",
       thaiGoldModeLabel: "Thai Gold Weight Mode",
       thaiGold965Option: "Thai Gold 96.5% (Baht)",
       thaiGold9999Option: "Pure Gold 99.99% (Gram)",
@@ -1003,6 +1022,16 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       nisabSilverOption: "เงิน (595 กรัม)",
       pricePerGramGold: "ราคาทองคำ / กรัม",
       pricePerGramSilver: "ราคาเงิน / กรัม",
+      goldTypeLabel: "ชนิดทองคำ",
+      thaiGoldLabel: "ทองแท่งไทย 96.5% (บาท)",
+      pureGoldLabel: "ทองบริสุทธิ์ 99.99% (กรัม)",
+      goldPricePerBahtLabel: "ราคาต่อ 1 บาททอง (THB)",
+      goldPricePerGramLabel: "ราคาต่อกรัม (THB)",
+      thaiGoldWeightLabel: "น้ำหนักทองไทย (บาท)",
+      thaiGoldSalungLabel: "สลึง (ถ้ามี)",
+      goldValueLabel: "มูลค่าทองคำและเงิน (THB)",
+      goldConversionHint:
+        "ทองแท่ง 96.5% 1 บาท ≈ 14.71 กรัมทองคำบริสุทธิ์ (นิศอบ 85 กรัม ≈ 5.78 บาท)",
       thaiGoldModeLabel: "รูปแบบราคาทองคำ (THB)",
       thaiGold965Option: "ทองแท่งไทย 96.5% (บาท)",
       thaiGold9999Option: "ทองคำบริสุทธิ์ 99.99% (กรัม)",
@@ -1355,6 +1384,16 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       nisabSilverOption: "الفضة (595 جرام)",
       pricePerGramGold: "سعر جرام الذهب",
       pricePerGramSilver: "سعر جرام الفضة",
+      goldTypeLabel: "نوع الذهب",
+      thaiGoldLabel: "ذهب تايلاندي 96.5% (بات)",
+      pureGoldLabel: "ذهب نقي 99.99% (جرام)",
+      goldPricePerBahtLabel: "سعر الذهب لكل 1 بات",
+      goldPricePerGramLabel: "سعر الذهب للجرام",
+      thaiGoldWeightLabel: "وزن الذهب بالبات",
+      thaiGoldSalungLabel: "سالونغ (اختياري)",
+      goldValueLabel: "قيمة الذهب والفضة",
+      goldConversionHint:
+        "1 بات من الذهب عيار 96.5% ≈ 14.71 جرام ذهب نقي. نصاب 85 جرام ≈ 5.78 بات.",
       thaiGoldModeLabel: "وضع وزن الذهب التايلندي",
       thaiGold965Option: "ذهب تايلندي 96.5% (بات)",
       thaiGold9999Option: "ذهب خالص 99.99% (جرام)",
