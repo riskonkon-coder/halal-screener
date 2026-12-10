@@ -15,6 +15,10 @@ import {
   PORTFOLIO_STORAGE_KEY,
   type PortfolioHolding,
 } from "@/components/PortfolioScanner";
+import {
+  TRANSACTIONS_STORAGE_KEY,
+  type PortfolioTransaction,
+} from "@/lib/portfolio";
 import CompareModal from "@/components/CompareModal";
 import { TRANSLATIONS } from "@/lib/i18n";
 
@@ -43,6 +47,14 @@ interface AppContextValue {
   ) => void;
   removePortfolioHolding: (ticker: string) => void;
   isInPortfolio: (ticker: string) => boolean;
+  transactions: PortfolioTransaction[];
+  addTransaction: (tx: Omit<PortfolioTransaction, "id">) => void;
+  updateTransaction: (
+    id: string,
+    updates: Omit<PortfolioTransaction, "id">
+  ) => void;
+  deleteTransaction: (id: string) => void;
+  importTransactions: (txs: PortfolioTransaction[]) => void;
   compareStocks: Stock[];
   toggleCompare: (stock: Stock) => void;
   clearCompare: () => void;
@@ -60,6 +72,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [portfolioHoldings, setPortfolioHoldings] = useState<
     PortfolioHolding[]
   >([]);
+  const [transactions, setTransactions] = useState<PortfolioTransaction[]>([]);
   const [compareStocks, setCompareStocks] = useState<Stock[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -96,6 +109,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const parsed = JSON.parse(rawPortfolio);
         if (Array.isArray(parsed))
           setPortfolioHoldings(parsed as PortfolioHolding[]);
+      }
+
+      const rawTransactions = window.localStorage.getItem(
+        TRANSACTIONS_STORAGE_KEY
+      );
+      if (rawTransactions) {
+        const parsed = JSON.parse(rawTransactions);
+        if (Array.isArray(parsed))
+          setTransactions(parsed as PortfolioTransaction[]);
       }
     } catch {
       // Ignore malformed storage data
@@ -148,6 +170,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Ignore storage errors
     }
   }, [portfolioHoldings, isHydrated]);
+
+  // Persist multi-asset buy/sell transactions in localStorage
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      window.localStorage.setItem(
+        TRANSACTIONS_STORAGE_KEY,
+        JSON.stringify(transactions)
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [transactions, isHydrated]);
 
   const toggleWatchlist = useCallback((stock: Stock) => {
     setSavedWatchlist((prev) => {
@@ -205,6 +240,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [portfolioHoldings]
   );
 
+  // Add a new buy/sell transaction with a unique ID
+  const addTransaction = useCallback((tx: Omit<PortfolioTransaction, "id">) => {
+    const newTx: PortfolioTransaction = {
+      ...tx,
+      id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      symbol: tx.symbol.trim().toUpperCase(),
+    };
+    setTransactions((prev) => [newTx, ...prev]);
+  }, []);
+
+  // Update an existing transaction by ID
+  const updateTransaction = useCallback(
+    (id: string, updates: Omit<PortfolioTransaction, "id">) => {
+      setTransactions((prev) =>
+        prev.map((tx) =>
+          tx.id === id
+            ? { ...updates, id, symbol: updates.symbol.trim().toUpperCase() }
+            : tx
+        )
+      );
+    },
+    []
+  );
+
+  // Delete a transaction by ID
+  const deleteTransaction = useCallback((id: string) => {
+    setTransactions((prev) => prev.filter((tx) => tx.id !== id));
+  }, []);
+
+  // Replace transactions from a validated JSON backup
+  const importTransactions = useCallback((txs: PortfolioTransaction[]) => {
+    setTransactions(txs);
+  }, []);
+
   const toggleCompare = useCallback((stock: Stock) => {
     setCompareStocks((prev) => {
       const exists = prev.some((s) => s.ticker === stock.ticker);
@@ -240,6 +309,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updatePortfolioHolding,
         removePortfolioHolding,
         isInPortfolio,
+        transactions,
+        addTransaction,
+        updateTransaction,
+        deleteTransaction,
+        importTransactions,
         compareStocks,
         toggleCompare,
         clearCompare,

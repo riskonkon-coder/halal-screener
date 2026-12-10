@@ -11,6 +11,7 @@ import {
 import { TRANSLATIONS, type Locale } from "@/lib/i18n";
 import { useAppContext } from "@/context/AppContext";
 import PortfolioScanner from "./PortfolioScanner";
+import PortfolioTracker from "./PortfolioTracker";
 
 const PORTFOLIO_PAGE_COPY: Record<
   Locale,
@@ -56,6 +57,11 @@ export default function PortfolioPageView() {
     addPortfolioHolding,
     updatePortfolioHolding,
     removePortfolioHolding,
+    transactions,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
+    importTransactions,
   } = useAppContext();
 
   const t = TRANSLATIONS[locale];
@@ -99,6 +105,16 @@ export default function PortfolioPageView() {
           {copy.openZakat}
         </Link>
       </div>
+
+      {/* Multi-Asset Investment & P&L Tracker (Thai SET, Global Stocks & Crypto) */}
+      <PortfolioTracker
+        locale={locale}
+        transactions={transactions}
+        onAddTransaction={addTransaction}
+        onUpdateTransaction={updateTransaction}
+        onDeleteTransaction={deleteTransaction}
+        onImportTransactions={importTransactions}
+      />
 
       {/* Portfolio Scanner Section */}
       <PortfolioScanner

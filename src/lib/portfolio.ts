@@ -1,0 +1,380 @@
+// Multi-asset Portfolio & P&L calculation helpers (Stocks + Crypto)
+
+export type AssetType = "stock" | "crypto";
+export type TransactionSide = "buy" | "sell";
+export type PortfolioCurrency = "THB" | "USD";
+export type AssetClass = "thai_stock" | "global_stock" | "crypto";
+
+export interface PortfolioTransaction {
+  id: string;
+  assetType: AssetType;
+  symbol: string; // e.g., "AAPL", "PTT.BK", "BTC"
+  name: string; // e.g., "Apple Inc.", "PTT PCL", "Bitcoin"
+  side: TransactionSide;
+  date: string; // YYYY-MM-DD
+  quantity: number;
+  pricePerUnit: number;
+  currency: PortfolioCurrency;
+  fee: number;
+  notes?: string;
+}
+
+// Allowlisted cryptocurrencies for quick selection in the UI
+export const SUPPORTED_CRYPTOS: { symbol: string; name: string }[] = [
+  { symbol: "BTC", name: "Bitcoin" },
+  { symbol: "ETH", name: "Ethereum" },
+  { symbol: "SOL", name: "Solana" },
+  { symbol: "BNB", name: "BNB" },
+  { symbol: "XRP", name: "XRP" },
+  { symbol: "ADA", name: "Cardano" },
+  { symbol: "DOGE", name: "Dogecoin" },
+  { symbol: "USDT", name: "Tether" },
+];
+
+export const TRANSACTIONS_STORAGE_KEY = "halal-screener-transactions";
+
+export interface LivePriceEntry {
+  priceUsd?: number;
+  priceThb?: number;
+}
+
+export interface ComputedHolding {
+  key: string; // `${assetType}:${symbol}`
+  assetType: AssetType;
+  assetClass: AssetClass;
+  symbol: string;
+  name: string;
+  nativeCurrency: PortfolioCurrency;
+  currentQty: number;
+  avgBuyPrice: number; // in displayCurrency
+  currentPrice: number; // in displayCurrency
+  hasLivePrice: boolean;
+  costBasis: number; // in displayCurrency
+  marketValue: number; // in displayCurrency
+  unrealizedPnl: number; // in displayCurrency
+  unrealizedPnlPct: number;
+  realizedPnl: number; // in displayCurrency
+  firstBuyDate: string | null;
+  holdingDays: number;
+}
+
+export interface AllocationSlice {
+  id: string;
+  label: string;
+  value: number;
+  pct: number;
+  colorClass: string;
+}
+
+export interface PortfolioSummary {
+  holdings: ComputedHolding[];
+  totalValue: number;
+  totalCostBasis: number;
+  totalUnrealizedPnl: number;
+  totalUnrealizedPnlPct: number;
+  totalRealizedPnl: number;
+  classAllocation: AllocationSlice[];
+  holdingAllocation: AllocationSlice[];
+}
+
+// Classifies an asset into Thai Stocks (.BK), Global Stocks, or Crypto
+export function getAssetClass(assetType: AssetType, symbol: string): AssetClass {
+  if (assetType === "crypto") return "crypto";
+  if (symbol.trim().toUpperCase().endsWith(".BK")) return "thai_stock";
+  return "global_stock";
+}
+
+// Converts an amount between THB and USD using the live USD/THB FX rate
+export function convertCurrency(
+  amount: number,
+  from: PortfolioCurrency,
+  to: PortfolioCurrency,
+  usdToThb: number
+): number {
+  if (from === to) return amount;
+  const rate = usdToThb > 0 ? usdToThb : 34.5;
+  return from === "USD" ? amount * rate : amount / rate;
+}
+
+// Calculates days elapsed between a YYYY-MM-DD date string and today
+export function computeHoldingDays(dateStr: string | null): number {
+  if (!dateStr) return 0;
+  const parsed = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return 0;
+  const diffMs = Date.now() - parsed.getTime();
+  return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+}
+
+// Validates an imported JSON array of transactions before saving
+export function parseImportedTransactions(
+  raw: unknown
+): PortfolioTransaction[] | null {
+  if (!Array.isArray(raw)) return null;
+  const valid: PortfolioTransaction[] = [];
+
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    const assetType = obj.assetType;
+    const side = obj.side;
+    const currency = obj.currency;
+    const symbol = typeof obj.symbol === "string" ? obj.symbol.trim().toUpperCase() : "";
+    const name = typeof obj.name === "string" ? obj.name.trim() : symbol;
+    const date = typeof obj.date === "string" ? obj.date.trim() : "";
+    const quantity = Number(obj.quantity);
+    const pricePerUnit = Number(obj.pricePerUnit);
+    const fee = Number(obj.fee ?? 0);
+
+    if (
+      (assetType === "stock" || assetType === "crypto") &&
+      (side === "buy" || side === "sell") &&
+      (currency === "THB" || currency === "USD") &&
+      symbol.length > 0 &&
+      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      Number.isFinite(quantity) &&
+      quantity > 0 &&
+      Number.isFinite(pricePerUnit) &&
+      pricePerUnit >= 0 &&
+      Number.isFinite(fee) &&
+      fee >= 0
+    ) {
+      valid.push({
+        id:
+          typeof obj.id === "string" && obj.id.trim().length > 0
+            ? obj.id
+            : `tx-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        assetType,
+        symbol,
+        name: name || symbol,
+        side,
+        date,
+        quantity,
+        pricePerUnit,
+        currency,
+        fee,
+        notes: typeof obj.notes === "string" ? obj.notes.slice(0, 200) : undefined,
+      });
+    }
+  }
+
+  return valid;
+}
+
+const HOLDING_COLORS = [
+  "bg-emerald-500",
+  "bg-sky-500",
+  "bg-amber-400",
+  "bg-violet-500",
+  "bg-rose-500",
+  "bg-teal-400",
+  "bg-indigo-400",
+  "bg-orange-400",
+];
+
+// Computes per-asset holdings, unrealized/realized P&L, and asset allocation
+export function computePortfolioSummary(
+  transactions: PortfolioTransaction[],
+  livePrices: Record<string, LivePriceEntry>,
+  displayCurrency: PortfolioCurrency,
+  usdToThb: number
+): PortfolioSummary {
+  // Sort chronologically so average-cost basis and realized P&L are accurate
+  const sorted = [...transactions].sort((a, b) => a.date.localeCompare(b.date));
+
+  interface Acc {
+    assetType: AssetType;
+    symbol: string;
+    name: string;
+    nativeCurrency: PortfolioCurrency;
+    qty: number;
+    costBasisDisplay: number;
+    realizedPnlDisplay: number;
+    lastTxPriceDisplay: number;
+    firstBuyDate: string | null;
+  }
+
+  const byKey = new Map<string, Acc>();
+
+  for (const tx of sorted) {
+    const sym = tx.symbol.trim().toUpperCase();
+    const key = `${tx.assetType}:${sym}`;
+    let acc = byKey.get(key);
+
+    if (!acc) {
+      acc = {
+        assetType: tx.assetType,
+        symbol: sym,
+        name: tx.name || sym,
+        nativeCurrency: tx.currency,
+        qty: 0,
+        costBasisDisplay: 0,
+        realizedPnlDisplay: 0,
+        lastTxPriceDisplay: 0,
+        firstBuyDate: null,
+      };
+      byKey.set(key, acc);
+    }
+
+    // Update latest display name if provided
+    if (tx.name) acc.name = tx.name;
+
+    const unitPriceDisplay = convertCurrency(
+      tx.pricePerUnit,
+      tx.currency,
+      displayCurrency,
+      usdToThb
+    );
+    const feeDisplay = convertCurrency(
+      tx.fee || 0,
+      tx.currency,
+      displayCurrency,
+      usdToThb
+    );
+    acc.lastTxPriceDisplay = unitPriceDisplay;
+
+    if (tx.side === "buy") {
+      if (!acc.firstBuyDate) acc.firstBuyDate = tx.date;
+      acc.costBasisDisplay += tx.quantity * unitPriceDisplay + feeDisplay;
+      acc.qty += tx.quantity;
+    } else {
+      // Sell transaction: realize P&L against current average cost basis
+      const sellQty = Math.min(tx.quantity, acc.qty);
+      const avgCost = acc.qty > 0 ? acc.costBasisDisplay / acc.qty : 0;
+      const proceeds = tx.quantity * unitPriceDisplay - feeDisplay;
+      const costOfSold = avgCost * sellQty;
+      acc.realizedPnlDisplay += proceeds - costOfSold;
+      acc.costBasisDisplay = Math.max(0, acc.costBasisDisplay - costOfSold);
+      acc.qty = Math.max(0, acc.qty - tx.quantity);
+    }
+  }
+
+  const holdings: ComputedHolding[] = [];
+
+  for (const [key, acc] of byKey.entries()) {
+    // Keep assets that still have open quantity OR have realized P&L
+    if (acc.qty <= 1e-10 && Math.abs(acc.realizedPnlDisplay) < 0.01) continue;
+
+    const liveEntry = livePrices[key];
+    let currentPrice = acc.lastTxPriceDisplay;
+    let hasLivePrice = false;
+
+    if (liveEntry) {
+      if (displayCurrency === "USD" && liveEntry.priceUsd && liveEntry.priceUsd > 0) {
+        currentPrice = liveEntry.priceUsd;
+        hasLivePrice = true;
+      } else if (
+        displayCurrency === "THB" &&
+        liveEntry.priceThb &&
+        liveEntry.priceThb > 0
+      ) {
+        currentPrice = liveEntry.priceThb;
+        hasLivePrice = true;
+      } else if (liveEntry.priceUsd && liveEntry.priceUsd > 0) {
+        currentPrice = convertCurrency(
+          liveEntry.priceUsd,
+          "USD",
+          displayCurrency,
+          usdToThb
+        );
+        hasLivePrice = true;
+      } else if (liveEntry.priceThb && liveEntry.priceThb > 0) {
+        currentPrice = convertCurrency(
+          liveEntry.priceThb,
+          "THB",
+          displayCurrency,
+          usdToThb
+        );
+        hasLivePrice = true;
+      }
+    }
+
+    const avgBuyPrice = acc.qty > 1e-10 ? acc.costBasisDisplay / acc.qty : 0;
+    const marketValue = acc.qty * currentPrice;
+    const unrealizedPnl = acc.qty > 1e-10 ? marketValue - acc.costBasisDisplay : 0;
+    const unrealizedPnlPct =
+      acc.costBasisDisplay > 0 ? (unrealizedPnl / acc.costBasisDisplay) * 100 : 0;
+
+    holdings.push({
+      key,
+      assetType: acc.assetType,
+      assetClass: getAssetClass(acc.assetType, acc.symbol),
+      symbol: acc.symbol,
+      name: acc.name,
+      nativeCurrency: acc.nativeCurrency,
+      currentQty: acc.qty,
+      avgBuyPrice,
+      currentPrice,
+      hasLivePrice,
+      costBasis: acc.costBasisDisplay,
+      marketValue,
+      unrealizedPnl,
+      unrealizedPnlPct,
+      realizedPnl: acc.realizedPnlDisplay,
+      firstBuyDate: acc.firstBuyDate,
+      holdingDays: computeHoldingDays(acc.firstBuyDate),
+    });
+  }
+
+  // Sort holdings by largest market value first
+  holdings.sort((a, b) => b.marketValue - a.marketValue);
+
+  const totalValue = holdings.reduce((sum, h) => sum + h.marketValue, 0);
+  const totalCostBasis = holdings.reduce((sum, h) => sum + h.costBasis, 0);
+  const totalUnrealizedPnl = holdings.reduce((sum, h) => sum + h.unrealizedPnl, 0);
+  const totalUnrealizedPnlPct =
+    totalCostBasis > 0 ? (totalUnrealizedPnl / totalCostBasis) * 100 : 0;
+  const totalRealizedPnl = holdings.reduce((sum, h) => sum + h.realizedPnl, 0);
+
+  // Asset Class allocation (Thai Stocks, Global Stocks, Crypto)
+  const classTotals: Record<AssetClass, number> = {
+    thai_stock: 0,
+    global_stock: 0,
+    crypto: 0,
+  };
+  for (const h of holdings) {
+    if (h.marketValue > 0) {
+      classTotals[h.assetClass] += h.marketValue;
+    }
+  }
+
+  const classAllocation: AllocationSlice[] = (
+    [
+      { id: "thai_stock", label: "thai_stock", colorClass: "bg-emerald-500" },
+      { id: "global_stock", label: "global_stock", colorClass: "bg-sky-500" },
+      { id: "crypto", label: "crypto", colorClass: "bg-amber-400" },
+    ] as const
+  )
+    .map((item) => {
+      const value = classTotals[item.id];
+      return {
+        id: item.id,
+        label: item.label,
+        value,
+        pct: totalValue > 0 ? (value / totalValue) * 100 : 0,
+        colorClass: item.colorClass,
+      };
+    })
+    .filter((s) => s.value > 0);
+
+  // Individual holding allocation
+  const holdingAllocation: AllocationSlice[] = holdings
+    .filter((h) => h.marketValue > 0)
+    .map((h, idx) => ({
+      id: h.key,
+      label: h.symbol,
+      value: h.marketValue,
+      pct: totalValue > 0 ? (h.marketValue / totalValue) * 100 : 0,
+      colorClass: HOLDING_COLORS[idx % HOLDING_COLORS.length],
+    }));
+
+  return {
+    holdings,
+    totalValue,
+    totalCostBasis,
+    totalUnrealizedPnl,
+    totalUnrealizedPnlPct,
+    totalRealizedPnl,
+    classAllocation,
+    holdingAllocation,
+  };
+}
