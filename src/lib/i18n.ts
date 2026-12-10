@@ -545,7 +545,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     footerGuideButton: "Read Full Shariah Methodology & Fiqh Evidence",
     footerDisclaimerTitle: "Disclaimer & Data Notes",
     footerDisclaimerText:
-      "Live screening uses total reported cash and short-term deposits from Yahoo Finance as a conservative proxy for interest-bearing deposits. This tool is for informational purposes only and is not financial or religious advice. Always verify official 10-K filings and financial statement notes—especially to distinguish conventional deposits from Shariah-compliant Islamic-bank deposits.",
+      "Financial ratios are calculated from live market capitalization, exchange-rate conversions, and reported balance-sheet figures (using total reported cash and short-term deposits as a conservative proxy for interest-bearing deposits). Zakat Nisab estimates use live gold reference prices when available. This tool is for informational purposes only and is not financial advice or a formal religious ruling. Always verify official financial statements (such as Form 56-1 One Report or Form 10-K) and consult qualified Shariah scholars or licensed financial advisors.",
 
     shariahGuide: {
       modalTitle: "Shariah Methodology, Fiqh Evidence & Standards Guide",
@@ -632,19 +632,19 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       },
       transparency: {
         intro:
-          "We believe in full transparency about how live financial data is mapped to Shariah ratios.",
-        debtTitle: "Interest-Bearing Debt (totalDebt)",
+          "We are transparent about how live market quotes, financial statement figures, and gold reference prices are used across Shariah screening and Zakat calculations.",
+        debtTitle: "Interest-Bearing Debt Ratio",
         debtBody:
-          "Live screening reads Yahoo Finance's totalDebt field (short-term + long-term debt) divided by live Market Cap. Note that totalDebt may occasionally include non-interest lease obligations or Islamic Sukuk.",
-        cashTitle: "Interest-Bearing Deposits (Conservative Cash Proxy)",
+          "Screening divides total reported short-term and long-term debt by live market capitalization (with automatic FX normalization for international equities). Reported total debt may occasionally include non-interest lease obligations or Islamic Sukuk.",
+        cashTitle: "Interest-Bearing Deposits (Conservative Proxy)",
         cashBody:
-          "Yahoo Finance does not separate conventional interest-bearing deposits from non-interest cash or Islamic bank accounts. We use total reported cash and deposits as a conservative proxy—meaning some companies may appear stricter than their actual Shariah ratio.",
-        sectorTitle: "Core Business Activity (Sector & Industry Mapping)",
+          "Public market data feeds do not separate conventional interest-bearing deposits from non-interest cash or Islamic bank accounts. We use total reported cash and short-term deposits as a conservative proxy—so some companies may appear stricter than their actual Shariah ratio.",
+        sectorTitle: "Core Business Activity & Live Market / Gold Data",
         sectorBody:
-          "Core business screening maps Yahoo Finance sector and industry classifications against prohibited industries (conventional banks, insurance, gambling, alcohol, tobacco, etc.).",
-        verifyTitle: "Always Verify Official Financial Statements",
+          "Core business screening maps company sector and industry classifications against prohibited activities (conventional banking, insurance, gambling, alcohol, tobacco, etc.). Live stock quotes, FX rates, and gold reference prices power screening ratios and Zakat Nisab estimates, falling back to reference rates if a live feed is unavailable.",
+        verifyTitle: "Verify Official Filings & Consult Qualified Advisors",
         verifyBody:
-          "Before making a final investment decision, always review the company's official annual report (10-K / Form 56-1 One Report for Thai SET) and financial statement footnotes to distinguish conventional interest deposits from Shariah-compliant Islamic bank deposits and Sukuk.",
+          "Before making any investment or religious decision, review the company's official financial statements (such as Form 56-1 One Report for Thai SET equities or Form 10-K / annual reports for global equities) and footnotes to distinguish conventional deposits from Islamic bank accounts and Sukuk, and consult qualified Shariah scholars or licensed financial advisors.",
       },
     },
 
@@ -911,7 +911,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     footerGuideButton: "อ่านหลักการศาสนา หลักฐานฟิกฮ์ และเกณฑ์มาตรฐานฉบับเต็ม",
     footerDisclaimerTitle: "ข้อสงวนสิทธิ์และหมายเหตุข้อมูล",
     footerDisclaimerText:
-      "การคัดกรองสดใช้ข้อมูลเงินสดและเงินฝากรวมจาก Yahoo Finance เป็นตัวแทนเชิงอนุรักษ์นิยมสำหรับเงินฝากที่มีดอกเบี้ย เครื่องมือนี้จัดทำขึ้นเพื่อเป็นข้อมูลเท่านั้น ไม่ใช่คำแนะนำทางการเงินหรือคำวินิจฉัยทางศาสนา โปรดตรวจสอบรายงานทางการเงินอย่างเป็นทางการ (10-K) และหมายเหตุประกอบงบการเงิน โดยเฉพาะการแยกแยะเงินฝากธนาคารทั่วไปออกจากเงินฝากธนาคารอิสลามที่สอดคล้องตามหลักชารีอะห์",
+      "อัตราส่วนทางการเงินคำนวณจากมูลค่าตลาดสด อัตราแลกเปลี่ยน และข้อมูลจากงบการเงินที่รายงาน (โดยใช้เงินสดและเงินฝากระยะสั้นรวมเป็นตัวแทนเชิงอนุรักษ์นิยมสำหรับเงินฝากที่มีดอกเบี้ย) ส่วนเกณฑ์นิศอบซะกาตอ้างอิงราคาทองคำสดเมื่อพร้อมใช้งาน เครื่องมือนี้จัดทำขึ้นเพื่อเป็นข้อมูลเท่านั้น ไม่ใช่คำแนะนำทางการเงินหรือคำวินิจฉัยทางศาสนา โปรดตรวจสอบงบการเงินฉบับทางการ (เช่น แบบ 56-1 One Report หรือ Form 10-K) และปรึกษาผู้ทรงคุณวุฒิทางศาสนาหรือที่ปรึกษาทางการเงินที่ได้รับอนุญาต",
 
     shariahGuide: {
       modalTitle: "คู่มือหลักการชารีอะห์ หลักฐานฟิกฮ์ และมาตรฐานการคัดกรอง",
@@ -998,19 +998,19 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       },
       transparency: {
         intro:
-          "เรามุ่งมั่นให้ความโปร่งใสอย่างเต็มที่เกี่ยวกับวิธีนำข้อมูลการเงินสดมาคำนวณเป็นอัตราส่วนชารีอะห์",
-        debtTitle: "หนี้สินที่มีดอกเบี้ย (totalDebt)",
+          "เรามุ่งมั่นให้ความโปร่งใสเกี่ยวกับวิธีนำข้อมูลราคาตลาดสด ตัวเลขงบการเงิน และราคาทองคำอ้างอิงมาใช้ในการคัดกรองชารีอะห์และการคำนวณซะกาต",
+        debtTitle: "อัตราส่วนหนี้สินที่มีดอกเบี้ย",
         debtBody:
-          "ระบบดึงค่า totalDebt (หนี้สินระยะสั้น + ระยะยาว) จาก Yahoo Finance หารด้วยมูลค่าตลาดสด ทั้งนี้ totalDebt อาจรวมหนี้สินตามสัญญาเช่าที่ไม่มีดอกเบี้ยหรือศุกูก (Sukuk) ไว้ด้วยในบางบริษัท",
-        cashTitle: "เงินฝากที่มีดอกเบี้ย (ใช้เงินสดรวมเป็นตัวแทนเชิงอนุรักษ์นิยม)",
+          "ระบบคำนวณจากหนี้สินระยะสั้นและระยะยาวรวมที่รายงาน หารด้วยมูลค่าตลาดสด (พร้อมแปลงสกุลเงินอัตโนมัติสำหรับหุ้นต่างประเทศ) ทั้งนี้หนี้สินรวมที่รายงานอาจรวมหนี้สินตามสัญญาเช่าที่ไม่มีดอกเบี้ยหรือศุกูก (Sukuk) ไว้ด้วยในบางบริษัท",
+        cashTitle: "เงินฝากที่มีดอกเบี้ย (ตัวแทนเชิงอนุรักษ์นิยม)",
         cashBody:
-          "ข้อมูลจาก Yahoo Finance ไม่ได้แยกเงินฝากธนาคารทั่วไปที่มีดอกเบี้ยออกจากเงินสดหรือบัญชีธนาคารอิสลาม ระบบจึงใช้ยอดเงินสดและเงินฝากรวมเป็นตัวแทนเชิงอนุรักษ์นิยม ทำให้บางบริษัทอาจดูเข้มงวดกว่าความเป็นจริง",
-        sectorTitle: "กิจกรรมธุรกิจหลัก (Sector & Industry Mapping)",
+          "แหล่งข้อมูลตลาดสาธารณะไม่ได้แยกเงินฝากธนาคารทั่วไปที่มีดอกเบี้ยออกจากเงินสดหรือบัญชีธนาคารอิสลาม ระบบจึงใช้ยอดเงินสดและเงินฝากระยะสั้นรวมเป็นตัวแทนเชิงอนุรักษ์นิยม ทำให้บางบริษัทอาจดูเข้มงวดกว่าสัดส่วนชารีอะห์จริง",
+        sectorTitle: "กิจกรรมธุรกิจหลัก และข้อมูลตลาด/ทองคำสด",
         sectorBody:
-          "การคัดกรองธุรกิจหลักอ้างอิงหมวดอุตสาหกรรมจาก Yahoo Finance เพื่อกรองธุรกิจต้องห้าม (ธนาคารทั่วไป ประกันภัย การพนัน สุรา ยาสูบ ฯลฯ) ออกโดยอัตโนมัติ",
-        verifyTitle: "ควรตรวจสอบงบการเงินฉบับทางการเสมอ",
+          "การคัดกรองธุรกิจหลักอ้างอิงหมวดธุรกิจและอุตสาหกรรมเพื่อกรองกิจการต้องห้าม (ธนาคารทั่วไป ประกันภัย การพนัน สุรา ยาสูบ ฯลฯ) ส่วนราคาหุ้นสด อัตราแลกเปลี่ยน และราคาทองคำอ้างอิงถูกนำมาใช้คำนวณอัตราส่วนคัดกรองและเกณฑ์นิศอบซะกาต โดยจะใช้ราคาอ้างอิงสำรองหากข้อมูลสดไม่พร้อมใช้งาน",
+        verifyTitle: "ตรวจสอบงบการเงินทางการและปรึกษาผู้เชี่ยวชาญ",
         verifyBody:
-          "ก่อนตัดสินใจลงทุนจริง ควรตรวจสอบรายงานประจำปีฉบับทางการ (10-K สำหรับหุ้นสหรัฐฯ หรือแบบ 56-1 One Report สำหรับหุ้นไทย SET) และหมายเหตุประกอบงบการเงิน เพื่อแยกแยะเงินฝากธนาคารทั่วไปออกจากเงินฝากธนาคารอิสลามและศุกูกอย่างแม่นยำ",
+          "ก่อนตัดสินใจลงทุนหรือดำเนินการทางศาสนา ควรตรวจสอบงบการเงินฉบับทางการของบริษัท (เช่น แบบ 56-1 One Report สำหรับหุ้นไทย SET หรือ Form 10-K / รายงานประจำปีสำหรับหุ้นต่างประเทศ) และหมายเหตุประกอบงบการเงิน เพื่อแยกแยะเงินฝากธนาคารทั่วไปออกจากบัญชีธนาคารอิสลามและศุกูก พร้อมปรึกษาผู้ทรงคุณวุฒิทางศาสนาหรือที่ปรึกษาทางการเงินที่ได้รับอนุญาต",
       },
     },
 
@@ -1276,7 +1276,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     footerGuideButton: "اقرأ المنهجية الشرعية والأدلة الفقهية بالكامل",
     footerDisclaimerTitle: "إخلاء المسؤولية وملاحظات البيانات",
     footerDisclaimerText:
-      "يستخدم الفحص المباشر إجمالي النقد والودائع المعلنة من Yahoo Finance كمؤشر متحفظ للودائع الربوية. هذه الأداة للأغراض المعلوماتية فقط ولا تُعد نصيحة مالية أو فتوى شرعية. تحقق دائماً من التقارير المالية الرسمية وإيضاحات القوائم المالية، خاصة للتمييز بين الودائع التقليدية وودائع البنوك الإسلامية المتوافقة مع الشريعة.",
+      "تُحتسب النسب المالية من القيمة السوقية المباشرة وأسعار الصرف والبيانات المالية المعلنة (مع استخدام إجمالي النقد والودائع قصيرة الأجل كمؤشر متحفظ للودائع الربوية)، كما تعتمد تقديرات نصاب الزكاة على أسعار الذهب المرجعية المباشرة عند توفرها. هذه الأداة للأغراض المعلوماتية فقط ولا تُعد نصيحة مالية أو فتوى شرعية. تحقق دائماً من القوائم المالية الرسمية (مثل تقرير 56-1 One Report أو نموذج 10-K) واستشر العلماء الشرعيين المؤهلين أو المستشارين الماليين المرخصين.",
 
     shariahGuide: {
       modalTitle: "دليل المنهجية الشرعية والأدلة الفقهية والمعايير",
@@ -1363,19 +1363,19 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       },
       transparency: {
         intro:
-          "نلتزم بالشفافية الكاملة حول كيفية تحويل البيانات المالية المباشرة إلى نسب شرعية.",
-        debtTitle: "الديون الربوية (totalDebt)",
+          "نلتزم بالشفافية حول كيفية استخدام أسعار السوق المباشرة وبيانات القوائم المالية وأسعار الذهب المرجعية في الفحص الشرعي وحسابات الزكاة.",
+        debtTitle: "نسبة الديون الربوية",
         debtBody:
-          "يعتمد الفحص المباشر على حقل totalDebt من Yahoo Finance مقسوماً على القيمة السوقية المباشرة. قد يشمل هذا الحقل أحياناً التزامات إيجار غير ربوية أو صكوكاً إسلامية.",
-        cashTitle: "الودائع الربوية (مؤشر النقد الإجمالي التحفظي)",
+          "يُحسب هذا المؤشر بقسمة إجمالي الديون قصيرة وطويلة الأجل المعلنة على القيمة السوقية المباشرة (مع توحيد العملات تلقائياً للأسهم العالمية). قد يشمل إجمالي الديون المعلن أحياناً التزامات إيجار غير ربوية أو صكوكاً إسلامية.",
+        cashTitle: "الودائع الربوية (مؤشر متحفظ)",
         cashBody:
-          "لا تفصل بيانات Yahoo Finance بين الودائع البنكية التقليدية والودائع الإسلامية أو النقد غير المدر للفائدة، لذا نستخدم إجمالي النقد والودائع كمؤشر متحفظ مما قد يجعل التقييم أكثر تشدداً من الواقع.",
-        sectorTitle: "النشاط الأساسي (تصنيف القطاع والصناعة)",
+          "لا تفصل مزودات بيانات السوق العامة بين الودائع البنكية التقليدية والودائع الإسلامية أو النقد غير المدر للفائدة، لذا نستخدم إجمالي النقد والودائع قصيرة الأجل كمؤشر متحفظ، مما قد يجعل التقييم أكثر تشدداً من الواقع.",
+        sectorTitle: "النشاط الأساسي وبيانات السوق والذهب المباشرة",
         sectorBody:
-          "يتم فحص النشاط الأساسي عبر مطابقة تصنيف القطاع والصناعة في Yahoo Finance مع الأنشطة المحرمة (البنوك التقليدية، التأمين، القمار، الخمور، التبغ وغيرها).",
-        verifyTitle: "تحقق دائماً من القوائم المالية الرسمية",
+          "يتم فحص النشاط الأساسي عبر مطابقة تصنيف القطاع والصناعة مع الأنشطة المحرمة (البنوك التقليدية، التأمين، القمار، الخمور، التبغ وغيرها). وتُستخدم أسعار الأسهم المباشرة وأسعار الصرف وأسعار الذهب المرجعية لحساب نسب الفحص ونصاب الزكاة، مع الرجوع إلى أسعار مرجعية احتياطية عند تعذر التحديث المباشر.",
+        verifyTitle: "تحقق من القوائم الرسمية واستشر أهل الاختصاص",
         verifyBody:
-          "قبل اتخاذ قرار الاستثمار النهائي، راجع التقارير السنوية الرسمية (مثل 10-K) وإيضاحات القوائم المالية للتمييز الدقيق بين الودائع التقليدية والودائع الإسلامية والصكوك.",
+          "قبل اتخاذ أي قرار استثماري أو شرعي، راجع القوائم المالية الرسمية للشركة (مثل تقرير 56-1 One Report لأسهم تايلاند أو نموذج 10-K والتقارير السنوية للأسهم العالمية) وإيضاحاتها للتمييز الدقيق بين الودائع التقليدية والودائع الإسلامية والصكوك، واستشر العلماء الشرعيين المؤهلين أو المستشارين الماليين المرخصين.",
       },
     },
 
