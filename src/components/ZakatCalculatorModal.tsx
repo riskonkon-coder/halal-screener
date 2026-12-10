@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TRANSLATIONS, type Locale } from "@/lib/i18n";
 import type { PortfolioHolding } from "./PortfolioScanner";
 
@@ -52,6 +52,18 @@ const SOLAR_ZAKAT_RATE = 0.02577; // 2.577%
 const DEFAULT_USD_TO_THB = "34.50";
 const DEFAULT_USD_TO_SAR = "3.75";
 
+// Client-side cache for live Thai gold price (15 minutes)
+const CLIENT_GOLD_CACHE_TTL_MS = 15 * 60 * 1000;
+
+interface GoldPriceApiResponse {
+  pricePerBahtThb: number;
+  updatedAt: string;
+  source: "live" | "cache" | "fallback";
+}
+
+let clientGoldCache: { data: GoldPriceApiResponse; expiresAt: number } | null =
+  null;
+
 // Detects a stock's native currency from its exchange suffix
 function detectTickerCurrency(ticker: string): ZakatCurrency {
   const upper = ticker.trim().toUpperCase();
@@ -89,6 +101,15 @@ export default function ZakatCalculatorModal({
   const [thaiGoldBahtPrice, setThaiGoldBahtPrice] = useState<string>(
     String(DEFAULT_THAI_GOLD_BAHT_PRICE)
   );
+  const [goldPriceLoading, setGoldPriceLoading] = useState(false);
+  const [goldPriceUpdatedAt, setGoldPriceUpdatedAt] = useState<string | null>(
+    null
+  );
+  const [goldPriceSource, setGoldPriceSource] = useState<
+    "live" | "cache" | "fallback" | null
+  >(null);
+  // Tracks whether the user manually typed a custom Thai gold price
+  const hasManualGoldOverrideRef = useRef(false);
   const [pricePerGram, setPricePerGram] = useState<string>(
     String(
       DEFAULT_GOLD_PRICE_PER_GRAM[
@@ -120,6 +141,57 @@ export default function ZakatCalculatorModal({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
+
+  // Fetches live 96.5% Thai gold price per Baht from /api/gold-price with client caching
+  const fetchThaiGoldPrice = useCallback(async (forceRefresh = false) => {
+    const now = Date.now();
+    if (!forceRefresh && clientGoldCache && now < clientGoldCache.expiresAt) {
+      if (!hasManualGoldOverrideRef.current) {
+        setThaiGoldBahtPrice(String(clientGoldCache.data.pricePerBahtThb));
+      }
+      setGoldPriceUpdatedAt(clientGoldCache.data.updatedAt);
+      setGoldPriceSource(clientGoldCache.data.source);
+      return;
+    }
+
+    setGoldPriceLoading(true);
+    try {
+      const url = forceRefresh ? "/api/gold-price?refresh=1" : "/api/gold-price";
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Failed to fetch gold price");
+      const data = (await res.json()) as GoldPriceApiResponse;
+
+      if (
+        typeof data.pricePerBahtThb === "number" &&
+        Number.isFinite(data.pricePerBahtThb) &&
+        data.pricePerBahtThb > 0
+      ) {
+        clientGoldCache = {
+          data,
+          expiresAt: Date.now() + CLIENT_GOLD_CACHE_TTL_MS,
+        };
+        // Update input on explicit refresh or when user hasn't manually overridden it
+        if (forceRefresh || !hasManualGoldOverrideRef.current) {
+          hasManualGoldOverrideRef.current = false;
+          setThaiGoldBahtPrice(String(data.pricePerBahtThb));
+        }
+        setGoldPriceUpdatedAt(data.updatedAt || new Date().toISOString());
+        setGoldPriceSource(data.source || "live");
+      }
+    } catch {
+      // Never crash the UI; keep the current editable value and mark fallback
+      setGoldPriceSource("fallback");
+    } finally {
+      setGoldPriceLoading(false);
+    }
+  }, []);
+
+  // Auto-populate live Thai gold price when THB + 96.5% Gold mode is active
+  useEffect(() => {
+    if (currency === "THB" && nisabStandard === "gold" && thaiGoldMode === "thai965") {
+      void fetchThaiGoldPrice(false);
+    }
+  }, [currency, nisabStandard, thaiGoldMode, fetchThaiGoldPrice]);
 
   // Update default price/gram when switching currency or Gold/Silver standard
   function handleCurrencyChange(nextCurrency: ZakatCurrency) {
@@ -294,6 +366,16 @@ export default function ZakatCalculatorModal({
     return `${CURRENCY_SYMBOLS[currency]}${formatted}`;
   }
 
+  // Formats an ISO timestamp into a concise local time string (e.g., 14:35)
+  function formatUpdatedTime(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleTimeString(
+      locale === "th" ? "th-TH" : locale === "ar" ? "ar-SA" : "en-US",
+      { hour: "2-digit", minute: "2-digit" }
+    );
+  }
+
   return (
     <div
       dir={isRtl ? "rtl" : "ltr"}
@@ -396,17 +478,45 @@ export default function ZakatCalculatorModal({
 
                 {isThai965Mode ? (
                   <>
-                    <label className="mb-1.5 block text-[11px] font-medium text-slate-400">
-                      {z.goldPricePerBahtLabel}
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label className="block text-[11px] font-medium text-slate-400">
+                        {z.goldPricePerBahtLabel}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => void fetchThaiGoldPrice(true)}
+                        disabled={goldPriceLoading}
+                        className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-medium text-slate-300 transition hover:border-amber-500/50 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {goldPriceLoading
+                          ? z.goldRefreshingLabel
+                          : z.goldRefreshButton}
+                      </button>
+                    </div>
                     <input
                       type="number"
                       min="0"
                       step="any"
                       value={thaiGoldBahtPrice}
-                      onChange={(e) => setThaiGoldBahtPrice(e.target.value)}
+                      onChange={(e) => {
+                        hasManualGoldOverrideRef.current = true;
+                        setThaiGoldBahtPrice(e.target.value);
+                      }}
                       className="w-full rounded-lg border border-amber-500/40 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-amber-400"
                     />
+                    {goldPriceUpdatedAt && (
+                      <p className="mt-1 text-[10px] text-slate-500">
+                        {z.goldLastUpdatedLabel}:{" "}
+                        <span dir="ltr" className="font-mono">
+                          {formatUpdatedTime(goldPriceUpdatedAt)}
+                        </span>
+                        {goldPriceSource === "fallback" && (
+                          <span className="ms-1.5 text-amber-400/80">
+                            · {z.goldFallbackNote}
+                          </span>
+                        )}
+                      </p>
+                    )}
                     <p className="mt-1.5 text-[11px] text-amber-300/90">
                       {z.thaiGoldPureRateNote}:{" "}
                       <span dir="ltr" className="font-mono font-semibold">

@@ -189,8 +189,7 @@ export interface TranslationDictionary {
   footerFxNote: string;
   footerGuideButton: string;
   footerDisclaimerTitle: string;
-  footerDisclaimerBeforeCode: string;
-  footerDisclaimerAfterCode: string;
+  footerDisclaimerText: string;
 
   // Shariah Guide Modal (v3.2)
   shariahGuide: ShariahGuideContent;
@@ -227,6 +226,10 @@ export interface ZakatCalculatorContent {
   thaiGoldBahtPriceLabel: string;
   thaiGoldPureRateNote: string;
   thaiGoldNisabBahtUnit: string;
+  goldLastUpdatedLabel: string;
+  goldRefreshButton: string;
+  goldRefreshingLabel: string;
+  goldFallbackNote: string;
   calendarLabel: string;
   calendarLunar: string;
   calendarSolar: string;
@@ -541,9 +544,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "Financial figures for international equities are automatically normalized using live FX currency conversion.",
     footerGuideButton: "Read Full Shariah Methodology & Fiqh Evidence",
     footerDisclaimerTitle: "Disclaimer & Data Notes",
-    footerDisclaimerBeforeCode: "Live screening uses Yahoo Finance",
-    footerDisclaimerAfterCode:
-      "as a conservative proxy for interest-bearing deposits. This tool is for informational purposes only and is not financial or religious advice. Always verify official 10-K filings and financial statement notes—especially to distinguish conventional deposits from Shariah-compliant Islamic-bank deposits.",
+    footerDisclaimerText:
+      "Live screening uses total reported cash and short-term deposits from Yahoo Finance as a conservative proxy for interest-bearing deposits. This tool is for informational purposes only and is not financial or religious advice. Always verify official 10-K filings and financial statement notes—especially to distinguish conventional deposits from Shariah-compliant Islamic-bank deposits.",
 
     shariahGuide: {
       modalTitle: "Shariah Methodology, Fiqh Evidence & Standards Guide",
@@ -634,9 +636,9 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
         debtTitle: "Interest-Bearing Debt (totalDebt)",
         debtBody:
           "Live screening reads Yahoo Finance's totalDebt field (short-term + long-term debt) divided by live Market Cap. Note that totalDebt may occasionally include non-interest lease obligations or Islamic Sukuk.",
-        cashTitle: "Interest-Bearing Deposits (totalCash Proxy)",
+        cashTitle: "Interest-Bearing Deposits (Conservative Cash Proxy)",
         cashBody:
-          "Yahoo Finance does not separate conventional interest-bearing deposits from non-interest cash or Islamic bank accounts. We use totalCash as a conservative proxy—meaning some companies may appear stricter than their actual Shariah ratio.",
+          "Yahoo Finance does not separate conventional interest-bearing deposits from non-interest cash or Islamic bank accounts. We use total reported cash and deposits as a conservative proxy—meaning some companies may appear stricter than their actual Shariah ratio.",
         sectorTitle: "Core Business Activity (Sector & Industry Mapping)",
         sectorBody:
           "Core business screening maps Yahoo Finance sector and industry classifications against prohibited industries (conventional banks, insurance, gambling, alcohol, tobacco, etc.).",
@@ -675,6 +677,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       thaiGoldBahtPriceLabel: "1 Baht Gold Bar Price (96.5%)",
       thaiGoldPureRateNote: "24K Pure Gold",
       thaiGoldNisabBahtUnit: "Baht (96.5% Gold)",
+      goldLastUpdatedLabel: "Last updated",
+      goldRefreshButton: "Refresh",
+      goldRefreshingLabel: "Updating...",
+      goldFallbackNote: "Reference fallback",
       calendarLabel: "Hawl (Year) Basis",
       calendarLunar: "Lunar / Hijri (2.5%)",
       calendarSolar: "Solar / Gregorian (2.577%)",
@@ -904,9 +910,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "ข้อมูลทางการเงินของหุ้นต่างประเทศจะถูกแปลงสกุลเงินอัตโนมัติด้วยอัตราแลกเปลี่ยนแบบเรียลไทม์",
     footerGuideButton: "อ่านหลักการศาสนา หลักฐานฟิกฮ์ และเกณฑ์มาตรฐานฉบับเต็ม",
     footerDisclaimerTitle: "ข้อสงวนสิทธิ์และหมายเหตุข้อมูล",
-    footerDisclaimerBeforeCode: "การคัดกรองสดใช้ค่าจาก Yahoo Finance",
-    footerDisclaimerAfterCode:
-      "เป็นตัวแทนเชิงอนุรักษ์นิยมสำหรับเงินฝากที่มีดอกเบี้ย เครื่องมือนี้จัดทำขึ้นเพื่อเป็นข้อมูลเท่านั้น ไม่ใช่คำแนะนำทางการเงินหรือคำวินิจฉัยทางศาสนา โปรดตรวจสอบรายงานทางการเงินอย่างเป็นทางการ (10-K) และหมายเหตุประกอบงบการเงิน โดยเฉพาะการแยกแยะเงินฝากธนาคารทั่วไปออกจากเงินฝากธนาคารอิสลามที่สอดคล้องตามหลักชารีอะห์",
+    footerDisclaimerText:
+      "การคัดกรองสดใช้ข้อมูลเงินสดและเงินฝากรวมจาก Yahoo Finance เป็นตัวแทนเชิงอนุรักษ์นิยมสำหรับเงินฝากที่มีดอกเบี้ย เครื่องมือนี้จัดทำขึ้นเพื่อเป็นข้อมูลเท่านั้น ไม่ใช่คำแนะนำทางการเงินหรือคำวินิจฉัยทางศาสนา โปรดตรวจสอบรายงานทางการเงินอย่างเป็นทางการ (10-K) และหมายเหตุประกอบงบการเงิน โดยเฉพาะการแยกแยะเงินฝากธนาคารทั่วไปออกจากเงินฝากธนาคารอิสลามที่สอดคล้องตามหลักชารีอะห์",
 
     shariahGuide: {
       modalTitle: "คู่มือหลักการชารีอะห์ หลักฐานฟิกฮ์ และมาตรฐานการคัดกรอง",
@@ -997,9 +1002,9 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
         debtTitle: "หนี้สินที่มีดอกเบี้ย (totalDebt)",
         debtBody:
           "ระบบดึงค่า totalDebt (หนี้สินระยะสั้น + ระยะยาว) จาก Yahoo Finance หารด้วยมูลค่าตลาดสด ทั้งนี้ totalDebt อาจรวมหนี้สินตามสัญญาเช่าที่ไม่มีดอกเบี้ยหรือศุกูก (Sukuk) ไว้ด้วยในบางบริษัท",
-        cashTitle: "เงินฝากที่มีดอกเบี้ย (ใช้ totalCash เป็นตัวแทน)",
+        cashTitle: "เงินฝากที่มีดอกเบี้ย (ใช้เงินสดรวมเป็นตัวแทนเชิงอนุรักษ์นิยม)",
         cashBody:
-          "ข้อมูลจาก Yahoo Finance ไม่ได้แยกเงินฝากธนาคารทั่วไปที่มีดอกเบี้ยออกจากเงินสดหรือบัญชีธนาคารอิสลาม ระบบจึงใช้ totalCash เป็นตัวแทนเชิงอนุรักษ์นิยม ทำให้บางบริษัทอาจดูเข้มงวดกว่าความเป็นจริง",
+          "ข้อมูลจาก Yahoo Finance ไม่ได้แยกเงินฝากธนาคารทั่วไปที่มีดอกเบี้ยออกจากเงินสดหรือบัญชีธนาคารอิสลาม ระบบจึงใช้ยอดเงินสดและเงินฝากรวมเป็นตัวแทนเชิงอนุรักษ์นิยม ทำให้บางบริษัทอาจดูเข้มงวดกว่าความเป็นจริง",
         sectorTitle: "กิจกรรมธุรกิจหลัก (Sector & Industry Mapping)",
         sectorBody:
           "การคัดกรองธุรกิจหลักอ้างอิงหมวดอุตสาหกรรมจาก Yahoo Finance เพื่อกรองธุรกิจต้องห้าม (ธนาคารทั่วไป ประกันภัย การพนัน สุรา ยาสูบ ฯลฯ) ออกโดยอัตโนมัติ",
@@ -1038,6 +1043,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       thaiGoldBahtPriceLabel: "ราคาทองแท่ง 96.5% ต่อ 1 บาท",
       thaiGoldPureRateNote: "ทองคำบริสุทธิ์ 24K",
       thaiGoldNisabBahtUnit: "บาททอง 96.5%",
+      goldLastUpdatedLabel: "อัปเดตล่าสุด",
+      goldRefreshButton: "รีเฟรช",
+      goldRefreshingLabel: "กำลังอัปเดต...",
+      goldFallbackNote: "ราคาอ้างอิงสำรอง",
       calendarLabel: "ฐานปีฮาวล์ (Hawl)",
       calendarLunar: "ปีจันทรคติ / ฮิจเราะห์ (2.5%)",
       calendarSolar: "ปีสุริยคติ / สากล (2.577%)",
@@ -1266,9 +1275,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "يتم توحيد البيانات المالية للأسهم العالمية تلقائياً باستخدام أسعار صرف العملات المباشرة.",
     footerGuideButton: "اقرأ المنهجية الشرعية والأدلة الفقهية بالكامل",
     footerDisclaimerTitle: "إخلاء المسؤولية وملاحظات البيانات",
-    footerDisclaimerBeforeCode: "يستخدم الفحص المباشر بيانات Yahoo Finance",
-    footerDisclaimerAfterCode:
-      "كمؤشر متحفظ للودائع الربوية. هذه الأداة للأغراض المعلوماتية فقط ولا تُعد نصيحة مالية أو فتوى شرعية. تحقق دائماً من التقارير المالية الرسمية وإيضاحات القوائم المالية، خاصة للتمييز بين الودائع التقليدية وودائع البنوك الإسلامية المتوافقة مع الشريعة.",
+    footerDisclaimerText:
+      "يستخدم الفحص المباشر إجمالي النقد والودائع المعلنة من Yahoo Finance كمؤشر متحفظ للودائع الربوية. هذه الأداة للأغراض المعلوماتية فقط ولا تُعد نصيحة مالية أو فتوى شرعية. تحقق دائماً من التقارير المالية الرسمية وإيضاحات القوائم المالية، خاصة للتمييز بين الودائع التقليدية وودائع البنوك الإسلامية المتوافقة مع الشريعة.",
 
     shariahGuide: {
       modalTitle: "دليل المنهجية الشرعية والأدلة الفقهية والمعايير",
@@ -1359,9 +1367,9 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
         debtTitle: "الديون الربوية (totalDebt)",
         debtBody:
           "يعتمد الفحص المباشر على حقل totalDebt من Yahoo Finance مقسوماً على القيمة السوقية المباشرة. قد يشمل هذا الحقل أحياناً التزامات إيجار غير ربوية أو صكوكاً إسلامية.",
-        cashTitle: "الودائع الربوية (مؤشر totalCash التحفظي)",
+        cashTitle: "الودائع الربوية (مؤشر النقد الإجمالي التحفظي)",
         cashBody:
-          "لا تفصل بيانات Yahoo Finance بين الودائع البنكية التقليدية والودائع الإسلامية أو النقد غير المدر للفائدة، لذا نستخدم totalCash كمؤشر متحفظ مما قد يجعل التقييم أكثر تشدداً من الواقع.",
+          "لا تفصل بيانات Yahoo Finance بين الودائع البنكية التقليدية والودائع الإسلامية أو النقد غير المدر للفائدة، لذا نستخدم إجمالي النقد والودائع كمؤشر متحفظ مما قد يجعل التقييم أكثر تشدداً من الواقع.",
         sectorTitle: "النشاط الأساسي (تصنيف القطاع والصناعة)",
         sectorBody:
           "يتم فحص النشاط الأساسي عبر مطابقة تصنيف القطاع والصناعة في Yahoo Finance مع الأنشطة المحرمة (البنوك التقليدية، التأمين، القمار، الخمور، التبغ وغيرها).",
@@ -1400,6 +1408,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       thaiGoldBahtPriceLabel: "سعر سبيكة 1 بات ذهب (96.5%)",
       thaiGoldPureRateNote: "ذهب خالص عيار 24",
       thaiGoldNisabBahtUnit: "بات ذهب 96.5%",
+      goldLastUpdatedLabel: "آخر تحديث",
+      goldRefreshButton: "تحديث",
+      goldRefreshingLabel: "جارٍ التحديث...",
+      goldFallbackNote: "سعر مرجعي احتياطي",
       calendarLabel: "أساس الحول (السنة)",
       calendarLunar: "السنة الهجرية / القمرية (2.5%)",
       calendarSolar: "السنة الميلادية / الشمسية (2.577%)",

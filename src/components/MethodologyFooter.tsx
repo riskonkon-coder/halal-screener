@@ -63,14 +63,7 @@ export default function MethodologyFooter({
             {t.footerDisclaimerTitle}
           </h3>
           <p className="mt-2 leading-relaxed text-slate-400">
-            {t.footerDisclaimerBeforeCode}{" "}
-            <code
-              dir="ltr"
-              className="inline-block rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-slate-300"
-            >
-              totalCash
-            </code>{" "}
-            {t.footerDisclaimerAfterCode}
+            {t.footerDisclaimerText}
           </p>
         </div>
       </div>
