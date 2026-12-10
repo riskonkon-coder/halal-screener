@@ -33,6 +33,36 @@ export const SUPPORTED_CRYPTOS: { symbol: string; name: string }[] = [
 
 export const TRANSACTIONS_STORAGE_KEY = "halal-screener-transactions";
 
+// Hijri lunar year constants for Hawl tracking
+export const HAWL_DAYS = 354;
+export const HAWL_APPROACHING_DAYS = 324; // Within 30 days of completing Hawl
+
+export type HawlStatus = "holding" | "approaching" | "complete";
+
+export interface HawlInfo {
+  daysHeld: number;
+  progressPct: number; // 0-100
+  status: HawlStatus;
+  completionDate: string | null; // Estimated YYYY-MM-DD (firstBuyDate + 354 days)
+}
+
+export type ZakatSyncScope = "hawl_complete" | "all";
+
+export interface ZakatSyncStockItem {
+  symbol: string;
+  name: string;
+  marketValue: number; // Converted into ZakatSyncPayload.currency
+}
+
+export interface ZakatSyncPayload {
+  currency: PortfolioCurrency;
+  usdToThb: number;
+  scope: ZakatSyncScope;
+  stocks: ZakatSyncStockItem[];
+  cryptoTotal: number; // Converted into ZakatSyncPayload.currency
+  syncedAt: string;
+}
+
 export interface LivePriceEntry {
   priceUsd?: number;
   priceThb?: number;
@@ -56,6 +86,7 @@ export interface ComputedHolding {
   realizedPnl: number; // in displayCurrency
   firstBuyDate: string | null;
   holdingDays: number;
+  hawl: HawlInfo;
 }
 
 export interface AllocationSlice {
@@ -103,6 +134,29 @@ export function computeHoldingDays(dateStr: string | null): number {
   if (Number.isNaN(parsed.getTime())) return 0;
   const diffMs = Date.now() - parsed.getTime();
   return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+}
+
+// Computes 354-day Hijri Hawl progress, status badge, and estimated completion date
+export function computeHawlInfo(firstBuyDate: string | null): HawlInfo {
+  const daysHeld = computeHoldingDays(firstBuyDate);
+  const progressPct = Math.min(100, (daysHeld / HAWL_DAYS) * 100);
+  const status: HawlStatus =
+    daysHeld >= HAWL_DAYS
+      ? "complete"
+      : daysHeld >= HAWL_APPROACHING_DAYS
+      ? "approaching"
+      : "holding";
+
+  let completionDate: string | null = null;
+  if (firstBuyDate) {
+    const start = new Date(`${firstBuyDate}T00:00:00`);
+    if (!Number.isNaN(start.getTime())) {
+      const target = new Date(start.getTime() + HAWL_DAYS * 24 * 60 * 60 * 1000);
+      completionDate = target.toISOString().slice(0, 10);
+    }
+  }
+
+  return { daysHeld, progressPct, status, completionDate };
 }
 
 // Validates an imported JSON array of transactions before saving
@@ -312,6 +366,7 @@ export function computePortfolioSummary(
       realizedPnl: acc.realizedPnlDisplay,
       firstBuyDate: acc.firstBuyDate,
       holdingDays: computeHoldingDays(acc.firstBuyDate),
+      hawl: computeHawlInfo(acc.firstBuyDate),
     });
   }
 

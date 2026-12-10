@@ -18,6 +18,7 @@ import {
 import {
   TRANSACTIONS_STORAGE_KEY,
   type PortfolioTransaction,
+  type ZakatSyncPayload,
 } from "@/lib/portfolio";
 import CompareModal from "@/components/CompareModal";
 import { TRANSLATIONS } from "@/lib/i18n";
@@ -55,6 +56,9 @@ interface AppContextValue {
   ) => void;
   deleteTransaction: (id: string) => void;
   importTransactions: (txs: PortfolioTransaction[]) => void;
+  zakatSyncPayload: ZakatSyncPayload | null;
+  setZakatSyncPayload: (payload: ZakatSyncPayload | null) => void;
+  clearZakatSyncPayload: () => void;
   compareStocks: Stock[];
   toggleCompare: (stock: Stock) => void;
   clearCompare: () => void;
@@ -73,6 +77,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     PortfolioHolding[]
   >([]);
   const [transactions, setTransactions] = useState<PortfolioTransaction[]>([]);
+  const [zakatSyncPayload, setZakatSyncPayload] =
+    useState<ZakatSyncPayload | null>(null);
   const [compareStocks, setCompareStocks] = useState<Stock[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -274,6 +280,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTransactions(txs);
   }, []);
 
+  // Clear one-shot Zakat sync payload after /zakat consumes it
+  const clearZakatSyncPayload = useCallback(() => {
+    setZakatSyncPayload(null);
+  }, []);
+
   const toggleCompare = useCallback((stock: Stock) => {
     setCompareStocks((prev) => {
       const exists = prev.some((s) => s.ticker === stock.ticker);
@@ -314,6 +325,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updateTransaction,
         deleteTransaction,
         importTransactions,
+        zakatSyncPayload,
+        setZakatSyncPayload,
+        clearZakatSyncPayload,
         compareStocks,
         toggleCompare,
         clearCompare,

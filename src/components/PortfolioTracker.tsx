@@ -4,11 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import {
   computePortfolioSummary,
+  HAWL_DAYS,
   parseImportedTransactions,
   type AssetClass,
+  type HawlStatus,
   type LivePriceEntry,
   type PortfolioCurrency,
   type PortfolioTransaction,
+  type ZakatSyncPayload,
+  type ZakatSyncScope,
 } from "@/lib/portfolio";
 import PortfolioAllocation from "./PortfolioAllocation";
 import TransactionModal from "./TransactionModal";
@@ -23,6 +27,7 @@ interface PortfolioTrackerProps {
   ) => void;
   onDeleteTransaction: (id: string) => void;
   onImportTransactions: (txs: PortfolioTransaction[]) => void;
+  onSyncToZakat?: (payload: ZakatSyncPayload) => void;
 }
 
 const COPY: Record<
@@ -70,6 +75,22 @@ const COPY: Record<
     thaiStock: string;
     globalStock: string;
     crypto: string;
+    colHawl: string;
+    hawlBannerTitle: string;
+    hawlCompleteLabel: string;
+    hawlApproachingLabel: string;
+    hawlAllHoldingNote: string;
+    hawlStatusHolding: string;
+    hawlStatusApproaching: string;
+    hawlStatusComplete: string;
+    hawlDaysUnit: string;
+    hawlEstDate: string;
+    syncScopeHawlOnly: string;
+    syncScopeAll: string;
+    sendToZakat: string;
+    syncNoHawlHint: string;
+    fiqhNoteTitle: string;
+    fiqhNoteBody: string;
   }
 > = {
   en: {
@@ -117,6 +138,23 @@ const COPY: Record<
     thaiStock: "SET",
     globalStock: "Global",
     crypto: "Crypto",
+    colHawl: "Hawl Tracker (354d)",
+    hawlBannerTitle: "Hawl (354-Day Hijri Year) & Zakat Sync",
+    hawlCompleteLabel: "Hawl Complete (Zakat-eligible)",
+    hawlApproachingLabel: "Approaching Hawl (≤30d)",
+    hawlAllHoldingNote: "All active holdings are still within their 354-day holding period.",
+    hawlStatusHolding: "Holding",
+    hawlStatusApproaching: "Approaching Hawl",
+    hawlStatusComplete: "Hawl Complete",
+    hawlDaysUnit: "days",
+    hawlEstDate: "Est. Hawl",
+    syncScopeHawlOnly: "Hawl-complete only",
+    syncScopeAll: "All current holdings",
+    sendToZakat: "Send to Zakat Calculator →",
+    syncNoHawlHint: "No holdings have reached 354 days yet.",
+    fiqhNoteTitle: "Fiqh & Methodology Note",
+    fiqhNoteBody:
+      "This 354-day lunar year (Hawl) tracker is an automated helper based on your earliest recorded Buy date per asset. Please verify your total Nisab threshold and personal Zakat anniversary date.",
   },
   th: {
     title: "ติดตามพอร์ตการลงทุนและกำไร/ขาดทุน (หุ้น & คริปโต)",
@@ -163,6 +201,23 @@ const COPY: Record<
     thaiStock: "หุ้นไทย",
     globalStock: "หุ้นนอก",
     crypto: "คริปโต",
+    colHawl: "ติดตามครบรอบเฮาล์ (354 วัน)",
+    hawlBannerTitle: "สรุปครบรอบปีฮิจเราะฮ์ (เฮาล์ 354 วัน) & ซิงค์ซะกาต",
+    hawlCompleteLabel: "ครบเฮาล์แล้ว (ถึงเกณฑ์ซะกาต)",
+    hawlApproachingLabel: "ใกล้ครบเฮาล์ (ภายใน 30 วัน)",
+    hawlAllHoldingNote: "สินทรัพย์ที่ถือครองทั้งหมดยังอยู่ในช่วงระยะเวลาถือครองไม่ครบ 354 วัน",
+    hawlStatusHolding: "กำลังถือครอง",
+    hawlStatusApproaching: "ใกล้ครบเฮาล์",
+    hawlStatusComplete: "ครบเฮาล์แล้ว",
+    hawlDaysUnit: "วัน",
+    hawlEstDate: "ครบกำหนดประมาณ",
+    syncScopeHawlOnly: "เฉพาะที่ครบเฮาล์แล้ว",
+    syncScopeAll: "สินทรัพย์ที่ถือทั้งหมด",
+    sendToZakat: "ส่งไปคำนวณซะกาต →",
+    syncNoHawlHint: "ยังไม่มีสินทรัพย์ที่ถือครบ 354 วัน",
+    fiqhNoteTitle: "หมายเหตุทางฟิกฮ์และวิธีคำนวณ",
+    fiqhNoteBody:
+      "ตัวติดตามรอบปีฮิจเราะฮ์ 354 วัน (เฮาล์) เป็นเครื่องมือช่วยคำนวณอัตโนมัติจากวันที่ซื้อครั้งแรกที่บันทึกไว้ ผู้ใช้ควรตรวจสอบเกณฑ์นิศอบ (Nisab) และวันครบรอบซะกาตประจำปีของตนเองอีกครั้ง",
   },
   ar: {
     title: "متتبع الاستثمار والأرباح والخسائر (أسهم وعملات رقمية)",
@@ -209,6 +264,23 @@ const COPY: Record<
     thaiStock: "SET",
     globalStock: "عالمي",
     crypto: "كريبتو",
+    colHawl: "متتبع الحول (354 يوماً)",
+    hawlBannerTitle: "متابعة الحول الهجري (354 يوماً) والمزامنة مع الزكاة",
+    hawlCompleteLabel: "أتمت الحول (واجبة الزكاة)",
+    hawlApproachingLabel: "قرب الحول (خلال 30 يوماً)",
+    hawlAllHoldingNote: "جميع الأصول النشطة لا تزال ضمن فترة الحيازة قبل إتمام 354 يوماً.",
+    hawlStatusHolding: "قيد الحيازة",
+    hawlStatusApproaching: "قرب الحول",
+    hawlStatusComplete: "أتم الحول",
+    hawlDaysUnit: "يوماً",
+    hawlEstDate: "تاريخ الحول المتوقع",
+    syncScopeHawlOnly: "الأصول التي أتمت الحول فقط",
+    syncScopeAll: "جميع الأصول الحالية",
+    sendToZakat: "إرسال إلى حاسبة الزكاة →",
+    syncNoHawlHint: "لا توجد أصول أتمت 354 يوماً بعد.",
+    fiqhNoteTitle: "ملاحظة فقهية ومنهجية",
+    fiqhNoteBody:
+      "يُعد متتبع الحول الهجري (354 يوماً) أداة مساعدة تلقائية بناءً على تواريخ الشراء المسجلة؛ يرجى التحقق من بلوغ النصاب وتاريخ حول الزكاة الشخصي الخاص بك.",
   },
 };
 
@@ -219,12 +291,14 @@ export default function PortfolioTracker({
   onUpdateTransaction,
   onDeleteTransaction,
   onImportTransactions,
+  onSyncToZakat,
 }: PortfolioTrackerProps) {
   const c = COPY[locale];
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [displayCurrency, setDisplayCurrency] =
     useState<PortfolioCurrency>("THB");
+  const [syncScope, setSyncScope] = useState<ZakatSyncScope>("all");
   const [usdToThb, setUsdToThb] = useState<number>(34.5);
   const [livePrices, setLivePrices] = useState<Record<string, LivePriceEntry>>(
     {}
@@ -414,6 +488,78 @@ export default function PortfolioTracker({
     [transactions]
   );
 
+  // Active holdings with open quantity for Hawl tracking & Zakat sync
+  const activeHoldings = useMemo(
+    () => summary.holdings.filter((h) => h.currentQty > 1e-10),
+    [summary.holdings]
+  );
+
+  const hawlCompleteCount = useMemo(
+    () => activeHoldings.filter((h) => h.hawl.status === "complete").length,
+    [activeHoldings]
+  );
+
+  const hawlApproachingCount = useMemo(
+    () => activeHoldings.filter((h) => h.hawl.status === "approaching").length,
+    [activeHoldings]
+  );
+
+  const getHawlBadge = (status: HawlStatus) => {
+    if (status === "complete") {
+      return {
+        label: c.hawlStatusComplete,
+        badgeCls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+        barCls: "bg-emerald-400",
+      };
+    }
+    if (status === "approaching") {
+      return {
+        label: c.hawlStatusApproaching,
+        badgeCls: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+        barCls: "bg-amber-400",
+      };
+    }
+    return {
+      label: c.hawlStatusHolding,
+      badgeCls: "bg-slate-800 text-slate-300 border-slate-700",
+      barCls: "bg-sky-400",
+    };
+  };
+
+  // Sync live market values of Stocks & Crypto (in active displayCurrency) to /zakat
+  const handleSendToZakat = () => {
+    if (!onSyncToZakat) return;
+    const filtered =
+      syncScope === "hawl_complete"
+        ? activeHoldings.filter((h) => h.hawl.status === "complete")
+        : activeHoldings;
+
+    const stocks = filtered
+      .filter((h) => h.assetType === "stock" && h.marketValue > 0)
+      .map((h) => ({
+        symbol: h.symbol,
+        name: h.name,
+        marketValue: h.marketValue,
+      }));
+
+    const cryptoTotal = filtered
+      .filter((h) => h.assetType === "crypto" && h.marketValue > 0)
+      .reduce((sum, h) => sum + h.marketValue, 0);
+
+    onSyncToZakat({
+      currency: displayCurrency,
+      usdToThb,
+      scope: syncScope,
+      stocks,
+      cryptoTotal,
+      syncedAt: new Date().toISOString(),
+    });
+  };
+
+  const canSyncToZakat =
+    Boolean(onSyncToZakat) &&
+    (syncScope === "all" ? activeHoldings.length > 0 : hawlCompleteCount > 0);
+
   return (
     <section className="space-y-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
       {/* Header & Controls */}
@@ -516,6 +662,74 @@ export default function PortfolioTracker({
         </div>
       )}
 
+      {/* Hawl Summary & 1-Click Zakat Sync Banner */}
+      {activeHoldings.length > 0 && (
+        <div className="flex flex-col gap-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1.5">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-emerald-300">
+              {c.hawlBannerTitle}
+            </h2>
+            {hawlCompleteCount > 0 || hawlApproachingCount > 0 ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-300">
+                  <span>{hawlCompleteCount}</span>
+                  <span>{c.hawlCompleteLabel}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 font-semibold text-amber-300">
+                  <span>{hawlApproachingCount}</span>
+                  <span>{c.hawlApproachingLabel}</span>
+                </span>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-300">{c.hawlAllHoldingNote}</p>
+            )}
+          </div>
+
+          {onSyncToZakat && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-lg border border-slate-800 bg-slate-950 p-1 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setSyncScope("hawl_complete")}
+                  className={`rounded-md px-2.5 py-1 font-medium transition ${
+                    syncScope === "hawl_complete"
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  {c.syncScopeHawlOnly} ({hawlCompleteCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSyncScope("all")}
+                  className={`rounded-md px-2.5 py-1 font-medium transition ${
+                    syncScope === "all"
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  {c.syncScopeAll} ({activeHoldings.length})
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={!canSyncToZakat}
+                onClick={handleSendToZakat}
+                title={
+                  !canSyncToZakat && syncScope === "hawl_complete"
+                    ? c.syncNoHawlHint
+                    : undefined
+                }
+                className="rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {c.sendToZakat}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
@@ -598,7 +812,7 @@ export default function PortfolioTracker({
                     <th className="px-3 py-3 text-right">{c.colValue}</th>
                     <th className="px-3 py-3 text-right">{c.colUnrealized}</th>
                     <th className="px-3 py-3 text-right">{c.colRealized}</th>
-                    <th className="px-4 py-3 text-right">{c.colDuration}</th>
+                    <th className="px-4 py-3 text-right">{c.colHawl}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
@@ -671,12 +885,44 @@ export default function PortfolioTracker({
                         >
                           {formatSignedMoney(h.realizedPnl)}
                         </td>
-                        <td className="px-4 py-3 text-right text-slate-300">
-                          <div>{h.firstBuyDate ?? "—"}</div>
-                          {h.firstBuyDate && (
-                            <div className="text-[10px] text-slate-500">
-                              {h.holdingDays} {c.days}
-                            </div>
+                        <td className="min-w-[180px] px-4 py-3 text-right text-slate-300">
+                          {h.currentQty > 1e-10 && h.firstBuyDate ? (
+                            (() => {
+                              const hawlUi = getHawlBadge(h.hawl.status);
+                              return (
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-end gap-1.5">
+                                    <span
+                                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${hawlUi.badgeCls}`}
+                                    >
+                                      {hawlUi.label}
+                                    </span>
+                                  </div>
+                                  <div className="font-mono text-[11px] text-slate-200">
+                                    {h.hawl.daysHeld} / {HAWL_DAYS}{" "}
+                                    {c.hawlDaysUnit}
+                                  </div>
+                                  <div className="ms-auto h-1.5 w-32 overflow-hidden rounded-full bg-slate-800">
+                                    <div
+                                      className={`h-full rounded-full transition-all ${hawlUi.barCls}`}
+                                      style={{
+                                        width: `${Math.min(
+                                          100,
+                                          Math.max(0, h.hawl.progressPct)
+                                        )}%`,
+                                      }}
+                                    />
+                                  </div>
+                                  {h.hawl.completionDate && (
+                                    <div className="text-[10px] text-slate-500">
+                                      {c.hawlEstDate}: {h.hawl.completionDate}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()
+                          ) : (
+                            <span className="text-slate-500">—</span>
                           )}
                         </td>
                       </tr>
@@ -685,6 +931,14 @@ export default function PortfolioTracker({
                 </tbody>
               </table>
             </div>
+
+            {/* Brief Fiqh & Methodology Note for Hawl Tracking */}
+            <p className="rounded-xl border border-slate-800/80 bg-slate-950/50 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-400">
+              <span className="font-semibold text-slate-300">
+                {c.fiqhNoteTitle}:
+              </span>{" "}
+              {c.fiqhNoteBody}
+            </p>
           </div>
 
           {/* Asset Allocation Section */}

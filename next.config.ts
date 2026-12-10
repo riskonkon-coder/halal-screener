@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
 
+// Allow 'unsafe-eval' only in development (needed by React/Next.js dev debugging)
+const isDev = process.env.NODE_ENV === "development";
+const scriptSrc = isDev
+  ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+  : "script-src 'self' 'unsafe-inline'";
+
 // Baseline Content-Security-Policy compatible with Next.js App Router, Supabase, and market data feeds
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  scriptSrc,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https:",

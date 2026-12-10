@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TRANSLATIONS, type Locale } from "@/lib/i18n";
+import type { ZakatSyncPayload } from "@/lib/portfolio";
 import type { PortfolioHolding } from "./PortfolioScanner";
 
 type ZakatCurrency = "THB" | "USD" | "SAR";
@@ -75,9 +76,51 @@ function detectTickerCurrency(ticker: string): ZakatCurrency {
 interface ZakatCalculatorModalProps {
   locale: Locale;
   portfolioHoldings: PortfolioHolding[];
+  zakatSyncPayload?: ZakatSyncPayload | null;
+  onConsumeZakatSync?: () => void;
   onClose?: () => void;
   mode?: "modal" | "page";
 }
+
+// Localized confirmation banners when values are synced from /portfolio
+const SYNC_NOTICE_COPY: Record<
+  Locale,
+  (stocksCount: number, hasCrypto: boolean, scope: "hawl_complete" | "all") => string
+> = {
+  en: (stocksCount, hasCrypto, scope) => {
+    const scopeLabel =
+      scope === "hawl_complete" ? "Hawl-complete holdings" : "all current holdings";
+    const parts = [
+      stocksCount > 0 ? `${stocksCount} stock(s)` : null,
+      hasCrypto ? "Crypto market value" : null,
+    ]
+      .filter(Boolean)
+      .join(" & ");
+    return `Synced ${parts || "portfolio"} (${scopeLabel}) from Portfolio Tracker. All fields below remain editable.`;
+  },
+  th: (stocksCount, hasCrypto, scope) => {
+    const scopeLabel =
+      scope === "hawl_complete" ? "เฉพาะที่ครบเฮาล์แล้ว" : "สินทรัพย์ที่ถือทั้งหมด";
+    const parts = [
+      stocksCount > 0 ? `หุ้น ${stocksCount} ตัว` : null,
+      hasCrypto ? "มูลค่าคริปโต" : null,
+    ]
+      .filter(Boolean)
+      .join(" และ ");
+    return `ซิงค์ข้อมูล ${parts || "พอร์ต"} (${scopeLabel}) จากหน้าพอร์ตเรียบร้อยแล้ว คุณสามารถแก้ไขตัวเลขด้านล่างได้ตามต้องการ`;
+  },
+  ar: (stocksCount, hasCrypto, scope) => {
+    const scopeLabel =
+      scope === "hawl_complete" ? "الأصول التي أتمت الحول فقط" : "جميع الأصول الحالية";
+    const parts = [
+      stocksCount > 0 ? `${stocksCount} أسهم` : null,
+      hasCrypto ? "قيمة العملات الرقمية" : null,
+    ]
+      .filter(Boolean)
+      .join(" و ");
+    return `تمت مزامنة ${parts || "المحفظة"} (${scopeLabel}) من متتبع المحفظة. تبقى جميع الحقول قابلة للتعديل.`;
+  },
+};
 
 // Safely parses a numeric string input, returning 0 for empty or invalid values
 function parseAmount(value: string): number {
@@ -88,6 +131,8 @@ function parseAmount(value: string): number {
 export default function ZakatCalculatorModal({
   locale,
   portfolioHoldings,
+  zakatSyncPayload,
+  onConsumeZakatSync,
   onClose,
   mode = "modal",
 }: ZakatCalculatorModalProps) {
@@ -135,6 +180,53 @@ export default function ZakatCalculatorModal({
   const [thaiGoldSalungWeight, setThaiGoldSalungWeight] = useState("");
   const [inventoryCrypto, setInventoryCrypto] = useState("");
   const [shortTermDebts, setShortTermDebts] = useState("");
+
+  // Pre-fill calculator fields when arriving from /portfolio "Send to Zakat Calculator"
+  useEffect(() => {
+    if (!zakatSyncPayload) return;
+
+    const targetCurrency = zakatSyncPayload.currency;
+    setCurrency(targetCurrency);
+    const defaultPrice =
+      nisabStandard === "gold"
+        ? DEFAULT_GOLD_PRICE_PER_GRAM[targetCurrency]
+        : DEFAULT_SILVER_PRICE_PER_GRAM[targetCurrency];
+    setPricePerGram(String(defaultPrice));
+
+    if (zakatSyncPayload.usdToThb > 0) {
+      setUsdToThb(zakatSyncPayload.usdToThb.toFixed(2));
+    }
+
+    // Populate Stock Zakat entries already converted into the synced currency
+    const syncedStocks: ZakatStockEntry[] = zakatSyncPayload.stocks.map(
+      (item, idx) => ({
+        id: `sync-${item.symbol}-${idx}`,
+        ticker: item.symbol,
+        marketValue: item.marketValue.toFixed(2),
+        sourceCurrency: targetCurrency,
+        intent: "longTerm",
+        zakatablePct: "30",
+      })
+    );
+    setStockEntries(syncedStocks);
+
+    // Populate Crypto market value into the Inventory & Crypto field
+    setInventoryCrypto(
+      zakatSyncPayload.cryptoTotal > 0
+        ? zakatSyncPayload.cryptoTotal.toFixed(2)
+        : ""
+    );
+
+    setImportNotice(
+      SYNC_NOTICE_COPY[locale](
+        syncedStocks.length,
+        zakatSyncPayload.cryptoTotal > 0,
+        zakatSyncPayload.scope
+      )
+    );
+
+    onConsumeZakatSync?.();
+  }, [zakatSyncPayload, locale, nisabStandard, onConsumeZakatSync]);
 
   // Close on Escape key
   useEffect(() => {

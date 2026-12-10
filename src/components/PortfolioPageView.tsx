@@ -62,6 +62,7 @@ export default function PortfolioPageView() {
     updateTransaction,
     deleteTransaction,
     importTransactions,
+    setZakatSyncPayload,
   } = useAppContext();
 
   const t = TRANSLATIONS[locale];
@@ -114,6 +115,10 @@ export default function PortfolioPageView() {
         onUpdateTransaction={updateTransaction}
         onDeleteTransaction={deleteTransaction}
         onImportTransactions={importTransactions}
+        onSyncToZakat={(payload) => {
+          setZakatSyncPayload(payload);
+          router.push("/zakat");
+        }}
       />
 
       {/* Portfolio Scanner Section */}
