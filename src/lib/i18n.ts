@@ -93,8 +93,12 @@ export interface TranslationDictionary {
   metricProfitMargin: string;
   metricRoe: string;
   metricPeRatio: string;
+  metricForwardPe: string;
   metricDividendYield: string;
   metricFreeCashFlow: string;
+  metricDebtToEquity: string;
+  metricMarketCap: string;
+  metric52WeekRange: string;
   metricNotAvailable: string;
   trendChartTitle: string;
   legendRevenue: string;
@@ -451,12 +455,16 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
 
     financialHealthTitle: "Financial Health & Key Metrics",
     compareFinancialHealthTitle: "Financial Health",
-    metricRevenueGrowth: "Revenue Growth",
-    metricProfitMargin: "Profit Margin",
-    metricRoe: "ROE",
-    metricPeRatio: "P/E Ratio",
-    metricDividendYield: "Dividend Yield",
-    metricFreeCashFlow: "Free Cash Flow",
+    metricRevenueGrowth: "Revenue Growth (YoY)",
+    metricProfitMargin: "Net Margin (TTM)",
+    metricRoe: "ROE (TTM)",
+    metricPeRatio: "P/E Ratio (TTM)",
+    metricForwardPe: "Forward P/E",
+    metricDividendYield: "Dividend Yield (TTM)",
+    metricFreeCashFlow: "Free Cash Flow (TTM)",
+    metricDebtToEquity: "Debt-to-Equity (D/E)",
+    metricMarketCap: "Market Cap",
+    metric52WeekRange: "52-Week Range",
     metricNotAvailable: "N/A",
     trendChartTitle: "Revenue vs. Net Income Trend",
     legendRevenue: "Revenue",
@@ -830,12 +838,16 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
 
     financialHealthTitle: "สุขภาพทางการเงินและตัวชี้วัดสำคัญ",
     compareFinancialHealthTitle: "สุขภาพทางการเงิน",
-    metricRevenueGrowth: "การเติบโตของรายได้",
-    metricProfitMargin: "อัตรากำไรสุทธิ",
-    metricRoe: "ผลตอบแทนผู้ถือหุ้น (ROE)",
-    metricPeRatio: "อัตราส่วน P/E",
-    metricDividendYield: "อัตราเงินปันผล",
-    metricFreeCashFlow: "กระแสเงินสดอิสระ",
+    metricRevenueGrowth: "การเติบโตของรายได้ (YoY)",
+    metricProfitMargin: "อัตรากำไรสุทธิ (TTM)",
+    metricRoe: "ROE (TTM)",
+    metricPeRatio: "P/E Ratio (TTM)",
+    metricForwardPe: "Forward P/E",
+    metricDividendYield: "อัตราเงินปันผล (TTM)",
+    metricFreeCashFlow: "กระแสเงินสดอิสระ (TTM)",
+    metricDebtToEquity: "หนี้สินต่อทุน (D/E)",
+    metricMarketCap: "มูลค่าตลาด (Market Cap)",
+    metric52WeekRange: "กรอบราคา 52 สัปดาห์",
     metricNotAvailable: "ไม่มีข้อมูล",
     trendChartTitle: "แนวโน้มรายได้เทียบกับกำไรสุทธิ",
     legendRevenue: "รายได้",
@@ -1208,12 +1220,16 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
 
     financialHealthTitle: "الصحة المالية والمؤشرات الرئيسية",
     compareFinancialHealthTitle: "الصحة المالية",
-    metricRevenueGrowth: "نمو الإيرادات",
-    metricProfitMargin: "هامش صافي الربح",
-    metricRoe: "العائد على حقوق الملكية",
-    metricPeRatio: "مكرر الربحية (P/E)",
-    metricDividendYield: "عائد التوزيعات",
-    metricFreeCashFlow: "التدفق النقدي الحر",
+    metricRevenueGrowth: "نمو الإيرادات (سنوي YoY)",
+    metricProfitMargin: "هامش صافي الربح (TTM)",
+    metricRoe: "العائد على الحقوق ROE (TTM)",
+    metricPeRatio: "مكرر الربحية P/E (TTM)",
+    metricForwardPe: "مكرر الربحية المستقبلي (Forward P/E)",
+    metricDividendYield: "عائد التوزيعات (TTM)",
+    metricFreeCashFlow: "التدفق النقدي الحر (TTM)",
+    metricDebtToEquity: "الدين إلى حقوق الملكية (D/E)",
+    metricMarketCap: "القيمة السوقية",
+    metric52WeekRange: "نطاق 52 أسبوعاً",
     metricNotAvailable: "غير متاح",
     trendChartTitle: "اتجاه الإيرادات مقابل صافي الدخل",
     legendRevenue: "الإيرادات",

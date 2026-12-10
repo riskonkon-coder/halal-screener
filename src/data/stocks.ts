@@ -9,11 +9,15 @@ export interface AnnualFinancialPoint {
 export interface StockFinancials {
   marketCap?: number;
   peRatio?: number;
-  roePct?: number; // Return on Equity %
-  profitMarginPct?: number; // Net Profit Margin %
-  revenueGrowthPct?: number;
-  dividendYieldPct?: number;
-  freeCashFlow?: number;
+  forwardPe?: number;
+  roePct?: number; // Return on Equity % (TTM)
+  profitMarginPct?: number; // Net Profit Margin % (TTM)
+  revenueGrowthPct?: number; // Revenue Growth % (YoY)
+  dividendYieldPct?: number; // Dividend Yield % (TTM)
+  freeCashFlow?: number; // Free Cash Flow (TTM)
+  debtToEquityPct?: number; // Debt-to-Equity % (D/E)
+  fiftyTwoWeekLow?: number;
+  fiftyTwoWeekHigh?: number;
   annualHistory?: AnnualFinancialPoint[]; // up to 4 most recent years (oldest -> newest)
 }
 

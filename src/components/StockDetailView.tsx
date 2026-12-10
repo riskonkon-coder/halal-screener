@@ -26,6 +26,12 @@ const DETAIL_COPY: Record<
     allStandardsTitle: string;
     quickLookupPlaceholder: string;
     quickLookupGo: string;
+    filingsTitle: string;
+    filingsSubtitle: string;
+    secEdgarLink: string;
+    earningsTranscriptsLink: string;
+    setThailandLink: string;
+    yahooFinancialsLink: string;
   }
 > = {
   en: {
@@ -37,6 +43,12 @@ const DETAIL_COPY: Record<
     allStandardsTitle: "3-Standard Shariah Summary",
     quickLookupPlaceholder: "Jump to ticker (e.g. NVDA, PTT.BK)",
     quickLookupGo: "Screen",
+    filingsTitle: "Official Filings & Research",
+    filingsSubtitle: "Verify segment revenue & financial statements directly from official sources.",
+    secEdgarLink: "SEC EDGAR (10-K / 10-Q)",
+    earningsTranscriptsLink: "Earnings Call / Transcripts",
+    setThailandLink: "SET.or.th (Financials & 56-1 One Report)",
+    yahooFinancialsLink: "Yahoo Finance Financials",
   },
   th: {
     backToScreener: "← กลับไปหน้าคัดกรองหุ้น",
@@ -47,6 +59,12 @@ const DETAIL_COPY: Record<
     allStandardsTitle: "สรุปผลคัดกรองครบ 3 มาตรฐาน",
     quickLookupPlaceholder: "เปลี่ยนไปดูหุ้นอื่น (เช่น NVDA, PTT.BK)",
     quickLookupGo: "คัดกรอง",
+    filingsTitle: "เอกสารทางการและข้อมูลวิจัย (Official Filings & Research)",
+    filingsSubtitle: "ตรวจสอบโครงสร้างรายได้และงบการเงินโดยตรงจากแหล่งข้อมูลทางการ",
+    secEdgarLink: "SEC EDGAR (งบ 10-K / 10-Q)",
+    earningsTranscriptsLink: "รายงานประชุมผลประกอบการ (Transcripts)",
+    setThailandLink: "SET.or.th (งบการเงิน & 56-1 One Report)",
+    yahooFinancialsLink: "งบการเงิน Yahoo Finance",
   },
   ar: {
     backToScreener: "← العودة إلى فاحص الأسهم",
@@ -57,6 +75,12 @@ const DETAIL_COPY: Record<
     allStandardsTitle: "ملخص المعايير الشرعية الثلاثة",
     quickLookupPlaceholder: "انتقل إلى سهم آخر (مثل NVDA أو PTT.BK)",
     quickLookupGo: "فحص",
+    filingsTitle: "الإفصاحات الرسمية والأبحاث",
+    filingsSubtitle: "تحقق من إيرادات القطاعات والقوائم المالية مباشرة من المصادر الرسمية.",
+    secEdgarLink: "SEC EDGAR (تقارير 10-K / 10-Q)",
+    earningsTranscriptsLink: "مكالمات الأرباح والنصوص",
+    setThailandLink: "SET.or.th (القوائم المالية وتقرير 56-1)",
+    yahooFinancialsLink: "القوائم المالية على Yahoo Finance",
   },
 };
 
@@ -545,9 +569,92 @@ export default function StockDetailView({
             <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
               <FinancialHealthSection
                 financials={stock.financials}
+                currency={stock.currency}
                 locale={locale}
               />
             </section>
+
+            {/* Official Filings & Research Action Bar */}
+            {(() => {
+              const upperTicker = stock.ticker.toUpperCase();
+              const isThaiStock = upperTicker.endsWith(".BK");
+              const isUsStock =
+                !isThaiStock &&
+                (stock.market === "US" || !upperTicker.includes("."));
+              const thaiSymbol = upperTicker.replace(/\.BK$/, "");
+
+              return (
+                <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-white">
+                        {copy.filingsTitle}
+                      </h2>
+                      <p className="mt-0.5 text-xs text-slate-400">
+                        {copy.filingsSubtitle}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isThaiStock && (
+                        <a
+                          href={`https://www.set.or.th/en/market/product/stock/quote/${encodeURIComponent(
+                            thaiSymbol
+                          )}/financial-statement/company-highlights`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+                        >
+                          <span>{copy.setThailandLink}</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      )}
+
+                      {isUsStock && (
+                        <>
+                          <a
+                            href={`https://www.sec.gov/edgar/search/#/q=${encodeURIComponent(
+                              upperTicker
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+                          >
+                            <span>{copy.secEdgarLink}</span>
+                            <span aria-hidden="true">↗</span>
+                          </a>
+                          <a
+                            href={`https://seekingalpha.com/symbol/${encodeURIComponent(
+                              upperTicker
+                            )}/earnings/transcripts`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
+                          >
+                            <span>{copy.earningsTranscriptsLink}</span>
+                            <span aria-hidden="true">↗</span>
+                          </a>
+                        </>
+                      )}
+
+                      {!isThaiStock && !isUsStock && (
+                        <a
+                          href={`https://finance.yahoo.com/quote/${encodeURIComponent(
+                            upperTicker
+                          )}/financials/`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
+                        >
+                          <span>{copy.yahooFinancialsLink}</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              );
+            })()}
 
             {/* Tathir Purification Calculator */}
             <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">

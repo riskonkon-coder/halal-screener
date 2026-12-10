@@ -229,6 +229,7 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
     const financials: StockFinancials = {
       marketCap: marketCap > 0 ? marketCap : undefined,
       peRatio: toFiniteNumber(detail?.trailingPE),
+      forwardPe: toFiniteNumber(detail?.forwardPE),
       roePct: toFiniteNumber(financial?.returnOnEquity, 100),
       profitMarginPct: toFiniteNumber(financial?.profitMargins, 100),
       revenueGrowthPct: toFiniteNumber(financial?.revenueGrowth, 100),
@@ -238,6 +239,9 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
         Number.isFinite(financial.freeCashflow)
           ? financial.freeCashflow * fxRate
           : undefined,
+      debtToEquityPct: toFiniteNumber(financial?.debtToEquity),
+      fiftyTwoWeekLow: toFiniteNumber(detail?.fiftyTwoWeekLow),
+      fiftyTwoWeekHigh: toFiniteNumber(detail?.fiftyTwoWeekHigh),
       annualHistory: annualHistory.length > 0 ? annualHistory : undefined,
     };
 

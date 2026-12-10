@@ -36,7 +36,18 @@ export default function FinancialHealthSection({
   const t = TRANSLATIONS[locale];
   const na = t.metricNotAvailable;
 
-  // 6 key financial health metrics displayed in a compact 2x3 / 3x2 grid
+  // Format 52-week range (e.g. "$164.1 - $237.2") or N/A if unavailable
+  const has52WeekRange =
+    financials?.fiftyTwoWeekLow !== undefined &&
+    financials?.fiftyTwoWeekHigh !== undefined &&
+    Number.isFinite(financials.fiftyTwoWeekLow) &&
+    Number.isFinite(financials.fiftyTwoWeekHigh);
+  const currencyPrefix = !currency || currency === "USD" ? "$" : `${currency} `;
+  const range52WeekValue = has52WeekRange
+    ? `${currencyPrefix}${financials!.fiftyTwoWeekLow!.toFixed(1)} - ${currencyPrefix}${financials!.fiftyTwoWeekHigh!.toFixed(1)}`
+    : na;
+
+  // 10 key financial health metrics with explicit timeframe labels (YoY / TTM / Forward)
   const metrics = [
     {
       label: t.metricRevenueGrowth,
@@ -69,6 +80,15 @@ export default function FinancialHealthSection({
       isPositive: null,
     },
     {
+      label: t.metricForwardPe,
+      value:
+        financials?.forwardPe !== undefined &&
+        Number.isFinite(financials.forwardPe)
+          ? `${financials.forwardPe.toFixed(1)}x`
+          : na,
+      isPositive: null,
+    },
+    {
       label: t.metricDividendYield,
       value: formatPct(financials?.dividendYieldPct, na),
       isPositive: null,
@@ -84,6 +104,25 @@ export default function FinancialHealthSection({
         financials?.freeCashFlow !== undefined
           ? financials.freeCashFlow >= 0
           : null,
+    },
+    {
+      label: t.metricDebtToEquity,
+      value: formatPct(financials?.debtToEquityPct, na),
+      isPositive: null,
+    },
+    {
+      label: t.metricMarketCap,
+      value:
+        financials?.marketCap !== undefined &&
+        Number.isFinite(financials.marketCap)
+          ? formatCompactCurrency(financials.marketCap, currency)
+          : na,
+      isPositive: null,
+    },
+    {
+      label: t.metric52WeekRange,
+      value: range52WeekValue,
+      isPositive: null,
     },
   ];
 
@@ -103,8 +142,8 @@ export default function FinancialHealthSection({
         {t.financialHealthTitle}
       </h3>
 
-      {/* Compact 2x3 (mobile) / 3x2 (desktop) Key Metrics grid */}
-      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      {/* Compact Key Metrics grid */}
+      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
         {metrics.map((metric) => (
           <div
             key={metric.label}

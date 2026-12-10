@@ -18,8 +18,10 @@ import {
 } from "@/components/PortfolioScanner";
 import {
   TRANSACTIONS_STORAGE_KEY,
+  ZAKAT_HISTORY_STORAGE_KEY,
   type PortfolioCurrency,
   type PortfolioTransaction,
+  type ZakatPaymentRecord,
   type ZakatSyncPayload,
 } from "@/lib/portfolio";
 import CompareModal from "@/components/CompareModal";
@@ -57,6 +59,10 @@ interface AppContextValue {
   ) => void;
   deleteTransaction: (id: string) => void;
   importTransactions: (txs: PortfolioTransaction[]) => void;
+  zakatHistory: ZakatPaymentRecord[];
+  markZakatPaid: (record: Omit<ZakatPaymentRecord, "id">) => void;
+  deleteZakatPayment: (id: string) => void;
+  importZakatHistory: (records: ZakatPaymentRecord[]) => void;
   zakatSyncPayload: ZakatSyncPayload | null;
   setZakatSyncPayload: (payload: ZakatSyncPayload | null) => void;
   clearZakatSyncPayload: () => void;
@@ -80,6 +86,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     PortfolioHolding[]
   >([]);
   const [transactions, setTransactions] = useState<PortfolioTransaction[]>([]);
+  const [zakatHistory, setZakatHistory] = useState<ZakatPaymentRecord[]>([]);
   const [zakatSyncPayload, setZakatSyncPayload] =
     useState<ZakatSyncPayload | null>(null);
   const [compareStocks, setCompareStocks] = useState<Stock[]>([]);
@@ -134,6 +141,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const parsed = JSON.parse(rawTransactions);
         if (Array.isArray(parsed))
           setTransactions(parsed as PortfolioTransaction[]);
+      }
+
+      const rawZakatHistory = window.localStorage.getItem(
+        ZAKAT_HISTORY_STORAGE_KEY
+      );
+      if (rawZakatHistory) {
+        const parsed = JSON.parse(rawZakatHistory);
+        if (Array.isArray(parsed))
+          setZakatHistory(parsed as ZakatPaymentRecord[]);
       }
     } catch {
       // Ignore malformed storage data
@@ -211,6 +227,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Ignore storage errors
     }
   }, [transactions, isHydrated]);
+
+  // Persist Zakat payment history in localStorage
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      window.localStorage.setItem(
+        ZAKAT_HISTORY_STORAGE_KEY,
+        JSON.stringify(zakatHistory)
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [zakatHistory, isHydrated]);
 
   const toggleWatchlist = useCallback((stock: Stock) => {
     setSavedWatchlist((prev) => {
@@ -295,6 +324,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTransactions(txs);
   }, []);
 
+  // Log a completed Zakat payment for a holding (resets its 354-day Hawl counter)
+  const markZakatPaid = useCallback(
+    (record: Omit<ZakatPaymentRecord, "id">) => {
+      const newRecord: ZakatPaymentRecord = {
+        ...record,
+        id: `zakat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      };
+      setZakatHistory((prev) => [newRecord, ...prev]);
+    },
+    []
+  );
+
+  // Remove a Zakat payment entry by ID
+  const deleteZakatPayment = useCallback((id: string) => {
+    setZakatHistory((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
+  // Replace Zakat payment history from a validated JSON backup
+  const importZakatHistory = useCallback((records: ZakatPaymentRecord[]) => {
+    setZakatHistory(records);
+  }, []);
+
   // Clear one-shot Zakat sync payload after /zakat consumes it
   const clearZakatSyncPayload = useCallback(() => {
     setZakatSyncPayload(null);
@@ -342,6 +393,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updateTransaction,
         deleteTransaction,
         importTransactions,
+        zakatHistory,
+        markZakatPaid,
+        deleteZakatPayment,
+        importZakatHistory,
         zakatSyncPayload,
         setZakatSyncPayload,
         clearZakatSyncPayload,

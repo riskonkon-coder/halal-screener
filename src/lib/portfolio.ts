@@ -32,6 +32,19 @@ export const SUPPORTED_CRYPTOS: { symbol: string; name: string }[] = [
 ];
 
 export const TRANSACTIONS_STORAGE_KEY = "halal-screener-transactions";
+export const ZAKAT_HISTORY_STORAGE_KEY = "halal-screener-zakat-history";
+
+// Record of a completed Zakat payment for a holding (resets its 354-day Hawl cycle)
+export interface ZakatPaymentRecord {
+  id: string;
+  holdingKey: string; // e.g., "stock:AAPL" or "crypto:BTC"
+  symbol: string;
+  name: string;
+  paidDate: string; // YYYY-MM-DD
+  marketValueAtPayment: number;
+  zakatAmount: number; // 2.5% of marketValueAtPayment
+  currency: PortfolioCurrency;
+}
 
 // Hijri lunar year constants for Hawl tracking
 export const HAWL_DAYS = 354;
@@ -85,6 +98,7 @@ export interface ComputedHolding {
   unrealizedPnlPct: number;
   realizedPnl: number; // in displayCurrency
   firstBuyDate: string | null;
+  lastZakatPaidDate?: string; // YYYY-MM-DD when Zakat was last marked paid
   holdingDays: number;
   hawl: HawlInfo;
 }
@@ -95,6 +109,7 @@ export interface AllocationSlice {
   value: number;
   pct: number;
   colorClass: string;
+  colorHex: string; // Hex color used by SVG Donut Chart strokes
 }
 
 export interface PortfolioSummary {
@@ -214,15 +229,88 @@ export function parseImportedTransactions(
   return valid;
 }
 
-const HOLDING_COLORS = [
-  "bg-emerald-500",
-  "bg-sky-500",
-  "bg-amber-400",
-  "bg-violet-500",
-  "bg-rose-500",
-  "bg-teal-400",
-  "bg-indigo-400",
-  "bg-orange-400",
+// Validates an imported JSON array of Zakat payment records
+export function parseImportedZakatHistory(
+  raw: unknown
+): ZakatPaymentRecord[] {
+  if (!Array.isArray(raw)) return [];
+  const valid: ZakatPaymentRecord[] = [];
+
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    const holdingKey =
+      typeof obj.holdingKey === "string" ? obj.holdingKey.trim() : "";
+    const symbol =
+      typeof obj.symbol === "string" ? obj.symbol.trim().toUpperCase() : "";
+    const name = typeof obj.name === "string" ? obj.name.trim() : symbol;
+    const paidDate =
+      typeof obj.paidDate === "string" ? obj.paidDate.trim() : "";
+    const marketValueAtPayment = Number(obj.marketValueAtPayment);
+    const zakatAmount = Number(obj.zakatAmount);
+    const currency = obj.currency;
+
+    if (
+      holdingKey.length > 0 &&
+      symbol.length > 0 &&
+      /^\d{4}-\d{2}-\d{2}$/.test(paidDate) &&
+      Number.isFinite(marketValueAtPayment) &&
+      marketValueAtPayment >= 0 &&
+      Number.isFinite(zakatAmount) &&
+      zakatAmount >= 0 &&
+      (currency === "THB" || currency === "USD")
+    ) {
+      valid.push({
+        id:
+          typeof obj.id === "string" && obj.id.trim().length > 0
+            ? obj.id
+            : `zakat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        holdingKey,
+        symbol,
+        name: name || symbol,
+        paidDate,
+        marketValueAtPayment,
+        zakatAmount,
+        currency,
+      });
+    }
+  }
+
+  return valid;
+}
+
+// Parses either a legacy array of transactions or a v2 backup object with zakatHistory
+export function parseImportedPortfolioBackup(raw: unknown): {
+  transactions: PortfolioTransaction[];
+  zakatHistory?: ZakatPaymentRecord[];
+} | null {
+  if (Array.isArray(raw)) {
+    const transactions = parseImportedTransactions(raw);
+    return transactions ? { transactions } : null;
+  }
+
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    const transactions = parseImportedTransactions(obj.transactions);
+    if (!transactions) return null;
+    const zakatHistory = Array.isArray(obj.zakatHistory)
+      ? parseImportedZakatHistory(obj.zakatHistory)
+      : undefined;
+    return { transactions, zakatHistory };
+  }
+
+  return null;
+}
+
+const HOLDING_COLORS: { cls: string; hex: string }[] = [
+  { cls: "bg-emerald-500", hex: "#10b981" },
+  { cls: "bg-sky-500", hex: "#0ea5e9" },
+  { cls: "bg-amber-400", hex: "#fbbf24" },
+  { cls: "bg-violet-500", hex: "#8b5cf6" },
+  { cls: "bg-rose-500", hex: "#f43f5e" },
+  { cls: "bg-teal-400", hex: "#2dd4bf" },
+  { cls: "bg-indigo-400", hex: "#818cf8" },
+  { cls: "bg-orange-400", hex: "#fb923c" },
 ];
 
 // Computes per-asset holdings, unrealized/realized P&L, and asset allocation
@@ -230,7 +318,8 @@ export function computePortfolioSummary(
   transactions: PortfolioTransaction[],
   livePrices: Record<string, LivePriceEntry>,
   displayCurrency: PortfolioCurrency,
-  usdToThb: number
+  usdToThb: number,
+  lastZakatPaidDates: Record<string, string> = {}
 ): PortfolioSummary {
   // Sort chronologically so average-cost basis and realized P&L are accurate
   const sorted = [...transactions].sort((a, b) => a.date.localeCompare(b.date));
@@ -348,6 +437,10 @@ export function computePortfolioSummary(
     const unrealizedPnlPct =
       acc.costBasisDisplay > 0 ? (unrealizedPnl / acc.costBasisDisplay) * 100 : 0;
 
+    // If Zakat was marked paid for this holding, start the 354-day Hawl cycle from that date
+    const lastZakatPaidDate = lastZakatPaidDates[key];
+    const hawlStartDate = lastZakatPaidDate || acc.firstBuyDate;
+
     holdings.push({
       key,
       assetType: acc.assetType,
@@ -365,8 +458,9 @@ export function computePortfolioSummary(
       unrealizedPnlPct,
       realizedPnl: acc.realizedPnlDisplay,
       firstBuyDate: acc.firstBuyDate,
+      lastZakatPaidDate,
       holdingDays: computeHoldingDays(acc.firstBuyDate),
-      hawl: computeHawlInfo(acc.firstBuyDate),
+      hawl: computeHawlInfo(hawlStartDate),
     });
   }
 
@@ -394,9 +488,24 @@ export function computePortfolioSummary(
 
   const classAllocation: AllocationSlice[] = (
     [
-      { id: "thai_stock", label: "thai_stock", colorClass: "bg-emerald-500" },
-      { id: "global_stock", label: "global_stock", colorClass: "bg-sky-500" },
-      { id: "crypto", label: "crypto", colorClass: "bg-amber-400" },
+      {
+        id: "thai_stock",
+        label: "thai_stock",
+        colorClass: "bg-emerald-500",
+        colorHex: "#10b981",
+      },
+      {
+        id: "global_stock",
+        label: "global_stock",
+        colorClass: "bg-sky-500",
+        colorHex: "#0ea5e9",
+      },
+      {
+        id: "crypto",
+        label: "crypto",
+        colorClass: "bg-amber-400",
+        colorHex: "#fbbf24",
+      },
     ] as const
   )
     .map((item) => {
@@ -407,6 +516,7 @@ export function computePortfolioSummary(
         value,
         pct: totalValue > 0 ? (value / totalValue) * 100 : 0,
         colorClass: item.colorClass,
+        colorHex: item.colorHex,
       };
     })
     .filter((s) => s.value > 0);
@@ -414,13 +524,17 @@ export function computePortfolioSummary(
   // Individual holding allocation
   const holdingAllocation: AllocationSlice[] = holdings
     .filter((h) => h.marketValue > 0)
-    .map((h, idx) => ({
-      id: h.key,
-      label: h.symbol,
-      value: h.marketValue,
-      pct: totalValue > 0 ? (h.marketValue / totalValue) * 100 : 0,
-      colorClass: HOLDING_COLORS[idx % HOLDING_COLORS.length],
-    }));
+    .map((h, idx) => {
+      const color = HOLDING_COLORS[idx % HOLDING_COLORS.length];
+      return {
+        id: h.key,
+        label: h.symbol,
+        value: h.marketValue,
+        pct: totalValue > 0 ? (h.marketValue / totalValue) * 100 : 0,
+        colorClass: color.cls,
+        colorHex: color.hex,
+      };
+    });
 
   return {
     holdings,

@@ -5,12 +5,13 @@ import type { Locale } from "@/lib/i18n";
 import {
   computePortfolioSummary,
   HAWL_DAYS,
-  parseImportedTransactions,
+  parseImportedPortfolioBackup,
   type AssetClass,
   type HawlStatus,
   type LivePriceEntry,
   type PortfolioCurrency,
   type PortfolioTransaction,
+  type ZakatPaymentRecord,
   type ZakatSyncPayload,
   type ZakatSyncScope,
 } from "@/lib/portfolio";
@@ -27,6 +28,10 @@ interface PortfolioTrackerProps {
   ) => void;
   onDeleteTransaction: (id: string) => void;
   onImportTransactions: (txs: PortfolioTransaction[]) => void;
+  zakatHistory: ZakatPaymentRecord[];
+  onMarkZakatPaid: (record: Omit<ZakatPaymentRecord, "id">) => void;
+  onDeleteZakatPayment: (id: string) => void;
+  onImportZakatHistory: (records: ZakatPaymentRecord[]) => void;
   onSyncToZakat?: (payload: ZakatSyncPayload) => void;
 }
 
@@ -91,6 +96,15 @@ const COPY: Record<
     syncNoHawlHint: string;
     fiqhNoteTitle: string;
     fiqhNoteBody: string;
+    markZakatPaid: string;
+    lastPaidLabel: string;
+    zakatHistoryTitle: string;
+    zakatHistoryEmpty: string;
+    zakatColDate: string;
+    zakatColAsset: string;
+    zakatColValue: string;
+    zakatColAmount: string;
+    zakatPaidToast: string;
   }
 > = {
   en: {
@@ -155,6 +169,15 @@ const COPY: Record<
     fiqhNoteTitle: "Fiqh & Methodology Note",
     fiqhNoteBody:
       "This 354-day lunar year (Hawl) tracker is an automated helper based on your earliest recorded Buy date per asset. Please verify your total Nisab threshold and personal Zakat anniversary date.",
+    markZakatPaid: "Mark Zakat Paid (Reset Hawl)",
+    lastPaidLabel: "Last paid",
+    zakatHistoryTitle: "Zakat Payment History",
+    zakatHistoryEmpty: "No Zakat payments logged yet.",
+    zakatColDate: "Paid Date",
+    zakatColAsset: "Asset",
+    zakatColValue: "Market Value",
+    zakatColAmount: "Zakat Paid (2.5%)",
+    zakatPaidToast: "Zakat payment logged and 354-day Hawl reset.",
   },
   th: {
     title: "ติดตามพอร์ตการลงทุนและกำไร/ขาดทุน (หุ้น & คริปโต)",
@@ -218,6 +241,15 @@ const COPY: Record<
     fiqhNoteTitle: "หมายเหตุทางฟิกฮ์และวิธีคำนวณ",
     fiqhNoteBody:
       "ตัวติดตามรอบปีฮิจเราะฮ์ 354 วัน (เฮาล์) เป็นเครื่องมือช่วยคำนวณอัตโนมัติจากวันที่ซื้อครั้งแรกที่บันทึกไว้ ผู้ใช้ควรตรวจสอบเกณฑ์นิศอบ (Nisab) และวันครบรอบซะกาตประจำปีของตนเองอีกครั้ง",
+    markZakatPaid: "บันทึกจ่ายซะกาตแล้ว (เริ่มรอบใหม่)",
+    lastPaidLabel: "จ่ายล่าสุด",
+    zakatHistoryTitle: "ประวัติการจ่ายซะกาต (Zakat Payment History)",
+    zakatHistoryEmpty: "ยังไม่มีประวัติการจ่ายซะกาต",
+    zakatColDate: "วันที่จ่าย",
+    zakatColAsset: "สินทรัพย์",
+    zakatColValue: "มูลค่าตลาดตอนจ่าย",
+    zakatColAmount: "ยอดซะกาต (2.5%)",
+    zakatPaidToast: "บันทึกการจ่ายซะกาตและเริ่มนับรอบเฮาล์ 354 วันใหม่แล้ว",
   },
   ar: {
     title: "متتبع الاستثمار والأرباح والخسائر (أسهم وعملات رقمية)",
@@ -281,6 +313,15 @@ const COPY: Record<
     fiqhNoteTitle: "ملاحظة فقهية ومنهجية",
     fiqhNoteBody:
       "يُعد متتبع الحول الهجري (354 يوماً) أداة مساعدة تلقائية بناءً على تواريخ الشراء المسجلة؛ يرجى التحقق من بلوغ النصاب وتاريخ حول الزكاة الشخصي الخاص بك.",
+    markZakatPaid: "تسجيل دفع الزكاة (بدء حول جديد)",
+    lastPaidLabel: "آخر دفع",
+    zakatHistoryTitle: "سجل مدفوعات الزكاة",
+    zakatHistoryEmpty: "لا توجد مدفوعات زكاة مسجلة بعد.",
+    zakatColDate: "تاريخ الدفع",
+    zakatColAsset: "الأصل",
+    zakatColValue: "القيمة السوقية",
+    zakatColAmount: "مبلغ الزكاة (2.5%)",
+    zakatPaidToast: "تم تسجيل دفع الزكاة وإعادة ضبط حول الـ 354 يوماً.",
   },
 };
 
@@ -291,6 +332,10 @@ export default function PortfolioTracker({
   onUpdateTransaction,
   onDeleteTransaction,
   onImportTransactions,
+  zakatHistory,
+  onMarkZakatPaid,
+  onDeleteZakatPayment,
+  onImportZakatHistory,
   onSyncToZakat,
 }: PortfolioTrackerProps) {
   const c = COPY[locale];
@@ -306,6 +351,7 @@ export default function PortfolioTracker({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingTx, setEditingTx] = useState<PortfolioTransaction | null>(null);
+  const [showZakatHistory, setShowZakatHistory] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{
     type: "ok" | "err";
     text: string;
@@ -397,16 +443,28 @@ export default function PortfolioTracker({
     void fetchAllLivePrices(false);
   }, [fetchAllLivePrices]);
 
-  // Compute holdings, P&L, and allocation
+  // Map each holdingKey to its most recent Zakat payment date (YYYY-MM-DD)
+  const lastZakatPaidDates = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const rec of zakatHistory) {
+      if (!map[rec.holdingKey] || rec.paidDate > map[rec.holdingKey]) {
+        map[rec.holdingKey] = rec.paidDate;
+      }
+    }
+    return map;
+  }, [zakatHistory]);
+
+  // Compute holdings, P&L, and allocation (using lastZakatPaidDates to reset Hawl)
   const summary = useMemo(
     () =>
       computePortfolioSummary(
         transactions,
         livePrices,
         displayCurrency,
-        usdToThb
+        usdToThb,
+        lastZakatPaidDates
       ),
-    [transactions, livePrices, displayCurrency, usdToThb]
+    [transactions, livePrices, displayCurrency, usdToThb, lastZakatPaidDates]
   );
 
   // Format currency values cleanly for THB or USD
@@ -428,9 +486,14 @@ export default function PortfolioTracker({
     return value > 0 ? `+${base}` : base;
   };
 
-  // Export transactions as a downloadable JSON backup
+  // Export transactions + Zakat payment history as a downloadable JSON backup
   const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(transactions, null, 2)], {
+    const payload = {
+      version: 2,
+      transactions,
+      zakatHistory,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json",
     });
     const url = URL.createObjectURL(blob);
@@ -443,18 +506,21 @@ export default function PortfolioTracker({
     URL.revokeObjectURL(url);
   };
 
-  // Import transactions from a JSON backup file
+  // Import transactions (and optional zakatHistory) from a JSON backup file
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      const valid = parseImportedTransactions(parsed);
-      if (!valid) {
+      const backup = parseImportedPortfolioBackup(parsed);
+      if (!backup) {
         setStatusMsg({ type: "err", text: c.importError });
       } else {
-        onImportTransactions(valid);
+        onImportTransactions(backup.transactions);
+        if (backup.zakatHistory) {
+          onImportZakatHistory(backup.zakatHistory);
+        }
         setStatusMsg({ type: "ok", text: c.importSuccess });
       }
     } catch {
@@ -918,6 +984,38 @@ export default function PortfolioTracker({
                                       {c.hawlEstDate}: {h.hawl.completionDate}
                                     </div>
                                   )}
+                                  {h.lastZakatPaidDate && (
+                                    <div className="text-[10px] text-emerald-400/80">
+                                      {c.lastPaidLabel}: {h.lastZakatPaidDate}
+                                    </div>
+                                  )}
+                                  {h.hawl.status === "complete" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const today = new Date()
+                                          .toISOString()
+                                          .slice(0, 10);
+                                        onMarkZakatPaid({
+                                          holdingKey: h.key,
+                                          symbol: h.symbol,
+                                          name: h.name,
+                                          paidDate: today,
+                                          marketValueAtPayment: h.marketValue,
+                                          zakatAmount: h.marketValue * 0.025,
+                                          currency: displayCurrency,
+                                        });
+                                        setShowZakatHistory(true);
+                                        setStatusMsg({
+                                          type: "ok",
+                                          text: `${h.symbol}: ${c.zakatPaidToast}`,
+                                        });
+                                      }}
+                                      className="mt-1 inline-flex items-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[10px] font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+                                    >
+                                      ✓ {c.markZakatPaid}
+                                    </button>
+                                  )}
                                 </div>
                               );
                             })()
@@ -939,12 +1037,108 @@ export default function PortfolioTracker({
               </span>{" "}
               {c.fiqhNoteBody}
             </p>
+
+            {/* Collapsible Zakat Payment History */}
+            <div className="rounded-xl border border-slate-800 bg-slate-950/60">
+              <button
+                type="button"
+                onClick={() => setShowZakatHistory((prev) => !prev)}
+                className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-slate-200 transition hover:text-white"
+              >
+                <span className="flex items-center gap-2">
+                  <span>{c.zakatHistoryTitle}</span>
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
+                    {zakatHistory.length}
+                  </span>
+                </span>
+                <span className="text-slate-400">
+                  {showZakatHistory ? "▲" : "▼"}
+                </span>
+              </button>
+
+              {showZakatHistory && (
+                <div className="border-t border-slate-800/80 p-3">
+                  {zakatHistory.length === 0 ? (
+                    <p className="py-3 text-center text-xs text-slate-500">
+                      {c.zakatHistoryEmpty}
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[540px] text-left text-xs">
+                        <thead className="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                          <tr>
+                            <th className="px-3 py-2">{c.zakatColDate}</th>
+                            <th className="px-3 py-2">{c.zakatColAsset}</th>
+                            <th className="px-3 py-2 text-right">
+                              {c.zakatColValue}
+                            </th>
+                            <th className="px-3 py-2 text-right">
+                              {c.zakatColAmount}
+                            </th>
+                            <th className="px-3 py-2 text-right">
+                              {c.colActions}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/60">
+                          {zakatHistory.map((rec) => {
+                            const sym = rec.currency === "THB" ? "฿" : "$";
+                            return (
+                              <tr key={rec.id} className="hover:bg-slate-900/40">
+                                <td className="px-3 py-2 font-mono text-slate-300">
+                                  {rec.paidDate}
+                                </td>
+                                <td className="px-3 py-2">
+                                  <span className="font-bold text-white">
+                                    {rec.symbol}
+                                  </span>{" "}
+                                  <span className="text-slate-400">
+                                    {rec.name}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-2 text-right font-mono text-slate-300">
+                                  {sym}
+                                  {rec.marketValueAtPayment.toLocaleString(
+                                    "en-US",
+                                    {
+                                      minimumFractionDigits: 2,
+                                      maximumFractionDigits: 2,
+                                    }
+                                  )}
+                                </td>
+                                <td className="px-3 py-2 text-right font-mono font-semibold text-emerald-400">
+                                  {sym}
+                                  {rec.zakatAmount.toLocaleString("en-US", {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })}
+                                </td>
+                                <td className="px-3 py-2 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => onDeleteZakatPayment(rec.id)}
+                                    className="rounded-lg border border-slate-800 px-2 py-1 text-[11px] text-slate-400 transition hover:border-rose-500/40 hover:text-rose-300"
+                                  >
+                                    {c.delete}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Asset Allocation Section */}
           <PortfolioAllocation
             locale={locale}
             currency={displayCurrency}
+            totalValue={summary.totalValue}
             classAllocation={summary.classAllocation}
             holdingAllocation={summary.holdingAllocation}
             formatMoney={formatMoney}

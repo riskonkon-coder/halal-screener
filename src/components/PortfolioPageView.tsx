@@ -86,6 +86,10 @@ export default function PortfolioPageView() {
     updateTransaction,
     deleteTransaction,
     importTransactions,
+    zakatHistory,
+    markZakatPaid,
+    deleteZakatPayment,
+    importZakatHistory,
     setZakatSyncPayload,
   } = useAppContext();
 
@@ -201,6 +205,10 @@ export default function PortfolioPageView() {
             onUpdateTransaction={updateTransaction}
             onDeleteTransaction={deleteTransaction}
             onImportTransactions={importTransactions}
+            zakatHistory={zakatHistory}
+            onMarkZakatPaid={markZakatPaid}
+            onDeleteZakatPayment={deleteZakatPayment}
+            onImportZakatHistory={importZakatHistory}
             onSyncToZakat={(payload) => {
               setZakatSyncPayload(payload);
               router.push("/zakat");
