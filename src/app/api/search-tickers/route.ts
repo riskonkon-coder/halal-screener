@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import YahooFinance from "yahoo-finance2";
+import { findThaiStockAliases, hasThaiCharacters } from "@/lib/thaiAliases";
 
 // Instantiate the Yahoo Finance client once on the server
 const yahooFinance = new YahooFinance();
@@ -80,6 +81,26 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ results: cached.results });
   }
 
+  // Match local Thai SET aliases first (supports Thai script like "ปตท", "เอไอเอส", etc.)
+  const thaiMatches: TickerSearchItem[] = findThaiStockAliases(query)
+    .slice(0, 6)
+    .map((item) => ({
+      symbol: item.symbol,
+      shortname: item.nameTh,
+      longname: `${item.nameTh} — ${item.nameEn}`,
+      exchange: "SET",
+      exchDisp: "TH",
+    }));
+
+  // If the user typed Thai script, return local Thai alias matches immediately
+  if (hasThaiCharacters(query)) {
+    searchCache.set(cacheKey, {
+      expiresAt: Date.now() + CACHE_TTL_MS,
+      results: thaiMatches,
+    });
+    return NextResponse.json({ results: thaiMatches });
+  }
+
   try {
     const searchResult = await yahooFinance.search(query, {
       quotesCount: 8,
@@ -87,7 +108,7 @@ export async function GET(request: NextRequest) {
     });
 
     // Keep only equities and ETFs, mapped to a clean, predictable shape
-    const results: TickerSearchItem[] = (searchResult.quotes ?? [])
+    const yahooResults: TickerSearchItem[] = (searchResult.quotes ?? [])
       .filter(
         (quote) =>
           "quoteType" in quote &&
@@ -114,6 +135,15 @@ export async function GET(request: NextRequest) {
         };
       });
 
+    // Prepend matching Thai aliases ahead of Yahoo results (deduplicated by symbol)
+    const seenSymbols = new Set(thaiMatches.map((m) => m.symbol.toUpperCase()));
+    const results: TickerSearchItem[] = [
+      ...thaiMatches,
+      ...yahooResults.filter(
+        (item) => !seenSymbols.has(item.symbol.toUpperCase())
+      ),
+    ].slice(0, 8);
+
     // Store in the 5-minute in-memory cache
     searchCache.set(cacheKey, {
       expiresAt: Date.now() + CACHE_TTL_MS,
@@ -122,7 +152,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ results });
   } catch {
-    // Return an empty list safely so autocomplete never breaks the UI
-    return NextResponse.json({ results: [] });
+    // Fall back to any local Thai alias matches if Yahoo Finance is unreachable
+    return NextResponse.json({ results: thaiMatches });
   }
 }

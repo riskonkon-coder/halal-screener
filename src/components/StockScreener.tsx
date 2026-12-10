@@ -12,6 +12,7 @@ import {
   type ShariahStandard,
 } from "@/lib/shariah";
 import { LOCALE_OPTIONS, TRANSLATIONS, type Locale } from "@/lib/i18n";
+import { resolveThaiAliasToSymbol } from "@/lib/thaiAliases";
 import PurificationCalculator from "./PurificationCalculator";
 import FinancialHealthSection from "./FinancialHealthSection";
 import CompareModal from "./CompareModal";
@@ -212,7 +213,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   // it falls back to /api/search?q=... and automatically screens the top match.
   const screenLiveTicker = useCallback(async (rawInput: string) => {
     const trimmed = rawInput.trim();
-    const symbol = trimmed.toUpperCase();
+    // Resolve Thai company names/aliases (e.g. "ปตท" -> "PTT.BK") before live screening
+    const resolvedThaiSymbol = resolveThaiAliasToSymbol(trimmed);
+    const symbol = (resolvedThaiSymbol ?? trimmed).toUpperCase();
     if (!symbol) return;
 
     setIsScreening(true);
