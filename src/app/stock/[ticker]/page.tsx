@@ -23,7 +23,7 @@ async function StockDetailLoader({ params }: StockDetailPageProps) {
     notFound();
   }
 
-  // Instant match if the ticker is in our curated SAMPLE_STOCKS; otherwise client fetches /api/screen
+  // Instant fallback if the ticker is in SAMPLE_STOCKS; StockDetailView still fetches live /api/screen data
   const initialStock =
     SAMPLE_STOCKS.find((s) => s.ticker.toUpperCase() === decodedTicker) ?? null;
 

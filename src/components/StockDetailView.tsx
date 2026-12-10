@@ -32,6 +32,9 @@ const DETAIL_COPY: Record<
     earningsTranscriptsLink: string;
     setThailandLink: string;
     yahooFinancialsLink: string;
+    liveBadge: string;
+    lastUpdated: string;
+    refreshingLive: string;
   }
 > = {
   en: {
@@ -49,6 +52,9 @@ const DETAIL_COPY: Record<
     earningsTranscriptsLink: "Earnings Call / Transcripts",
     setThailandLink: "SET.or.th (Financials & 56-1 One Report)",
     yahooFinancialsLink: "Yahoo Finance Financials",
+    liveBadge: "Live Data",
+    lastUpdated: "Updated",
+    refreshingLive: "Updating live data...",
   },
   th: {
     backToScreener: "← กลับไปหน้าคัดกรองหุ้น",
@@ -65,6 +71,9 @@ const DETAIL_COPY: Record<
     earningsTranscriptsLink: "รายงานประชุมผลประกอบการ (Transcripts)",
     setThailandLink: "SET.or.th (งบการเงิน & 56-1 One Report)",
     yahooFinancialsLink: "งบการเงิน Yahoo Finance",
+    liveBadge: "ข้อมูลสด (Live)",
+    lastUpdated: "อัปเดตล่าสุด",
+    refreshingLive: "กำลังอัปเดตข้อมูลสด...",
   },
   ar: {
     backToScreener: "← العودة إلى فاحص الأسهم",
@@ -81,6 +90,9 @@ const DETAIL_COPY: Record<
     earningsTranscriptsLink: "مكالمات الأرباح والنصوص",
     setThailandLink: "SET.or.th (القوائم المالية وتقرير 56-1)",
     yahooFinancialsLink: "القوائم المالية على Yahoo Finance",
+    liveBadge: "بيانات مباشرة (Live)",
+    lastUpdated: "آخر تحديث",
+    refreshingLive: "جارٍ تحديث البيانات المباشرة...",
   },
 };
 
@@ -108,6 +120,42 @@ const STANDARD_TOOLTIPS: Record<Locale, Record<ShariahStandard, string>> = {
       "خلوّ تام (0%) من الديون الربوية والودائع الربوية والإيرادات غير المتوافقة شرعياً.",
   },
 };
+
+// Helper: merges live /api/screen metrics on top of a pre-loaded stock, preserving curated Shariah notes
+function mergeLiveStock(base: Stock | null, live: Stock): Stock {
+  if (!base) return live;
+
+  const baseFin = base.financials;
+  const liveFin = live.financials;
+
+  return {
+    ...base,
+    // Override live market price, currency, and Shariah balance-sheet ratios
+    debtToMarketCapPct: live.debtToMarketCapPct,
+    interestDepositsToMarketCapPct: live.interestDepositsToMarketCapPct,
+    price: live.price ?? base.price,
+    currency: live.currency ?? base.currency,
+    changePct: live.changePct ?? base.changePct,
+    // Hydrate financial health metrics from live data, falling back per-field if undefined
+    financials: {
+      marketCap: liveFin?.marketCap ?? baseFin?.marketCap,
+      peRatio: liveFin?.peRatio ?? baseFin?.peRatio,
+      forwardPe: liveFin?.forwardPe ?? baseFin?.forwardPe,
+      roePct: liveFin?.roePct ?? baseFin?.roePct,
+      profitMarginPct: liveFin?.profitMarginPct ?? baseFin?.profitMarginPct,
+      revenueGrowthPct: liveFin?.revenueGrowthPct ?? baseFin?.revenueGrowthPct,
+      dividendYieldPct: liveFin?.dividendYieldPct ?? baseFin?.dividendYieldPct,
+      freeCashFlow: liveFin?.freeCashFlow ?? baseFin?.freeCashFlow,
+      debtToEquityPct: liveFin?.debtToEquityPct ?? baseFin?.debtToEquityPct,
+      fiftyTwoWeekLow: liveFin?.fiftyTwoWeekLow ?? baseFin?.fiftyTwoWeekLow,
+      fiftyTwoWeekHigh: liveFin?.fiftyTwoWeekHigh ?? baseFin?.fiftyTwoWeekHigh,
+      annualHistory:
+        liveFin?.annualHistory && liveFin.annualHistory.length > 0
+          ? liveFin.annualHistory
+          : baseFin?.annualHistory,
+    },
+  };
+}
 
 interface StockDetailViewProps {
   ticker: string;
@@ -138,6 +186,8 @@ export default function StockDetailView({
 
   const [stock, setStock] = useState<Stock | null>(initialStock);
   const [isLoading, setIsLoading] = useState(!initialStock);
+  const [isRefreshingLive, setIsRefreshingLive] = useState(false);
+  const [liveUpdatedAt, setLiveUpdatedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [jumpTicker, setJumpTicker] = useState("");
   const [copied, setCopied] = useState(false);
@@ -156,19 +206,24 @@ export default function StockDetailView({
   const [alertSuccess, setAlertSuccess] = useState<string | null>(null);
   const [alertError, setAlertError] = useState<string | null>(null);
 
-  // Fetch live screening data if ticker is not in SAMPLE_STOCKS
+  // Always fetch fresh live data from /api/screen for any ticker; fall back to initialStock only if fetch fails
   useEffect(() => {
-    if (initialStock) {
-      setStock(initialStock);
-      setIsLoading(false);
-      setError(null);
-      return;
-    }
-
     let cancelled = false;
+
     async function loadLiveStock() {
-      setIsLoading(true);
+      // Show initialStock immediately if available, while refreshing live metrics in the background
+      if (initialStock) {
+        setStock(initialStock);
+        setIsLoading(false);
+        setIsRefreshingLive(true);
+      } else {
+        setStock(null);
+        setIsLoading(true);
+        setIsRefreshingLive(false);
+      }
+      setLiveUpdatedAt(null);
       setError(null);
+
       try {
         const res = await fetch(
           `/api/screen?ticker=${encodeURIComponent(ticker)}`
@@ -176,18 +231,30 @@ export default function StockDetailView({
         const data = await res.json().catch(() => null);
         if (cancelled) return;
         if (!res.ok || !data?.stock) {
-          setError(data?.error || copy.notFoundDesc);
-          setStock(null);
+          // Keep curated initialStock as fallback; only show error when no fallback exists
+          if (!initialStock) {
+            setError(data?.error || copy.notFoundDesc);
+            setStock(null);
+          }
           return;
         }
-        setStock(data.stock as Stock);
+        setStock(mergeLiveStock(initialStock, data.stock as Stock));
+        setLiveUpdatedAt(
+          new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        );
       } catch {
-        if (!cancelled) {
+        if (!cancelled && !initialStock) {
           setError(t.liveLookupErrorNetwork);
           setStock(null);
         }
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+          setIsRefreshingLive(false);
+        }
       }
     }
 
@@ -355,6 +422,24 @@ export default function StockDetailView({
                     <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300">
                       {t.standardLabels[shariahStandard]}
                     </span>
+                    {/* Subtle live data status / timestamp badge */}
+                    {liveUpdatedAt && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                          aria-hidden="true"
+                        />
+                        <span>{copy.liveBadge}</span>
+                        <span className="text-emerald-200/70">
+                          · {copy.lastUpdated} {liveUpdatedAt}
+                        </span>
+                      </span>
+                    )}
+                    {isRefreshingLive && !liveUpdatedAt && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950/80 px-2.5 py-0.5 text-[11px] text-slate-400">
+                        {copy.refreshingLive}
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1.5 text-sm text-slate-300">{stock.name}</p>
                   <p className="mt-0.5 text-xs text-slate-400">
