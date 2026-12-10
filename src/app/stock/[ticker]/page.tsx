@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 import { SAMPLE_STOCKS } from "@/data/stocks";
+import { TICKER_REGEX } from "@/lib/liveScreen";
 import StockDetailView from "@/components/StockDetailView";
 
 interface StockDetailPageProps {
@@ -8,7 +10,18 @@ interface StockDetailPageProps {
 
 async function StockDetailLoader({ params }: StockDetailPageProps) {
   const { ticker } = await params;
-  const decodedTicker = decodeURIComponent(ticker).trim().toUpperCase();
+
+  // Safely decode URL-encoded ticker params and reject malformed input
+  let decodedTicker = "";
+  try {
+    decodedTicker = decodeURIComponent(ticker).trim().toUpperCase();
+  } catch {
+    notFound();
+  }
+
+  if (!decodedTicker || !TICKER_REGEX.test(decodedTicker)) {
+    notFound();
+  }
 
   // Instant match if the ticker is in our curated SAMPLE_STOCKS; otherwise client fetches /api/screen
   const initialStock =

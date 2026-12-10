@@ -1,8 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
-// Renders a minimal dark-themed HTML confirmation page
-function renderHtmlPage(title: string, message: string, status = 200): NextResponse {
+// Strict UUID format used by Supabase unsubscribe_token values
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Helper: checks that a token is a valid UUID string
+function isValidToken(token: string | null | undefined): token is string {
+  return typeof token === "string" && UUID_REGEX.test(token);
+}
+
+// Renders a minimal dark-themed HTML page with optional custom body action
+function renderHtmlPage(
+  title: string,
+  message: string,
+  status = 200,
+  actionHtml?: string
+): NextResponse {
+  const defaultAction = `<a href="/" style="display:inline-block;background:#10b981;color:#09090b;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px;font-size:14px;">
+        Back to Mizan Invest
+      </a>`;
+
   const html = `<!DOCTYPE html>
 <html lang="en">
   <head>
@@ -17,9 +35,7 @@ function renderHtmlPage(title: string, message: string, status = 200): NextRespo
       </p>
       <h1 style="margin:0 0 12px 0;font-size:20px;color:#ffffff;">${title}</h1>
       <p style="margin:0 0 24px 0;font-size:14px;line-height:1.6;color:#a1a1aa;">${message}</p>
-      <a href="/" style="display:inline-block;background:#10b981;color:#09090b;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px;font-size:14px;">
-        Back to Mizan Invest
-      </a>
+      ${actionHtml ?? defaultAction}
     </main>
   </body>
 </html>`;
@@ -30,14 +46,50 @@ function renderHtmlPage(title: string, message: string, status = 200): NextRespo
   });
 }
 
-// GET /api/alerts/unsubscribe?token=... — removes a status alert subscription
+// GET /api/alerts/unsubscribe?token=... — shows a confirmation button so link scanners/prefetchers cannot accidentally unsubscribe users
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("token")?.trim();
 
-  if (!token) {
+  if (!isValidToken(token)) {
     return renderHtmlPage(
       "Invalid Unsubscribe Link",
-      "The unsubscribe token is missing. Please use the link from your alert email.",
+      "The unsubscribe link is missing or invalid. Please use the link from your alert email.",
+      400
+    );
+  }
+
+  // Token is strictly validated as a UUID, so it is safe to embed in the hidden form field
+  const confirmFormHtml = `<form method="POST" action="/api/alerts/unsubscribe" style="margin:0;">
+        <input type="hidden" name="token" value="${token}" />
+        <button type="submit" style="cursor:pointer;border:none;background:#10b981;color:#09090b;font-weight:600;padding:10px 18px;border-radius:10px;font-size:14px;">
+          Confirm Unsubscribe
+        </button>
+      </form>`;
+
+  return renderHtmlPage(
+    "Confirm Unsubscribe",
+    "Click the button below to stop receiving Shariah status-change emails for this alert.",
+    200,
+    confirmFormHtml
+  );
+}
+
+// POST /api/alerts/unsubscribe — performs the actual deletion after explicit user confirmation
+export async function POST(request: NextRequest) {
+  let token = request.nextUrl.searchParams.get("token")?.trim() ?? "";
+
+  if (!token) {
+    const formData = await request.formData().catch(() => null);
+    const formToken = formData?.get("token");
+    if (typeof formToken === "string") {
+      token = formToken.trim();
+    }
+  }
+
+  if (!isValidToken(token)) {
+    return renderHtmlPage(
+      "Invalid Unsubscribe Link",
+      "The unsubscribe token is missing or invalid. Please use the link from your alert email.",
       400
     );
   }
