@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import YahooFinance from "yahoo-finance2";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 // Instantiate the Yahoo Finance client once on the server
 const yahooFinance = new YahooFinance();
@@ -12,7 +13,10 @@ const THAI_GOLD_PURITY = 0.965;
 // Safe fallback values used if external requests fail or time out
 const FALLBACK_PRICE_PER_BAHT_THB = 43000;
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const REFRESH_COOLDOWN_MS = 60 * 1000; // minimum 60s between forced refreshes
 const FETCH_TIMEOUT_MS = 6000; // 6 seconds
+const GOLD_RATE_LIMIT = 30; // max 30 requests per minute per IP
+const GOLD_WINDOW_MS = 60 * 1000;
 
 interface GoldPricePayload {
   pricePerBahtThb: number;
@@ -23,7 +27,11 @@ interface GoldPricePayload {
 }
 
 // In-memory server cache to avoid hammering upstream quote APIs
-let cachedData: { payload: GoldPricePayload; expiresAt: number } | null = null;
+let cachedData: {
+  payload: GoldPricePayload;
+  fetchedAt: number;
+  expiresAt: number;
+} | null = null;
 
 // Helper: wraps a promise with a timeout so slow upstream APIs never stall the UI
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -82,11 +90,25 @@ async function fetchLiveThaiGoldPrice(): Promise<GoldPricePayload> {
 }
 
 export async function GET(request: NextRequest) {
-  const forceRefresh = request.nextUrl.searchParams.get("refresh") === "1";
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(`gold-price:${ip}`, GOLD_RATE_LIMIT, GOLD_WINDOW_MS);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+    );
+  }
+
+  const wantsRefresh = request.nextUrl.searchParams.get("refresh") === "1";
   const now = Date.now();
 
-  // Return cached data if still fresh and not explicitly bypassed
-  if (!forceRefresh && cachedData && now < cachedData.expiresAt) {
+  // Enforce a cooldown on ?refresh=1 so callers cannot bypass cache on every request
+  const canForceRefresh =
+    wantsRefresh &&
+    (!cachedData || now - cachedData.fetchedAt >= REFRESH_COOLDOWN_MS);
+
+  // Return cached data if still fresh and not allowed to force-refresh
+  if (!canForceRefresh && cachedData && now < cachedData.expiresAt) {
     return NextResponse.json(
       { ...cachedData.payload, source: "cache" },
       {
@@ -101,6 +123,7 @@ export async function GET(request: NextRequest) {
     const livePayload = await fetchLiveThaiGoldPrice();
     cachedData = {
       payload: livePayload,
+      fetchedAt: now,
       expiresAt: now + CACHE_TTL_MS,
     };
 

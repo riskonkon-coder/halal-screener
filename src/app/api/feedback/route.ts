@@ -1,13 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 // Allowed UI locale codes stored alongside each vote
 const ALLOWED_LANGS = new Set(["en", "th", "ar"]);
 
+// Canonical feature vote options matching FeatureVoteCard.tsx
+const ALLOWED_FEATURES = new Set([
+  "LINE Status Alerts",
+  "Thai SET Full Screening",
+  "Zakat & Tathir PDF Report",
+]);
+
 // Maximum character lengths to keep database records clean and bounded
 const MAX_FEATURE_LEN = 100;
 const MAX_COMMENT_LEN = 500;
 const MAX_CONTACT_LEN = 120;
+
+const FEEDBACK_RATE_LIMIT = 10; // max 10 votes per 10 minutes per IP
+const FEEDBACK_WINDOW_MS = 10 * 60 * 1000;
 
 // Helper: trims a string value and enforces a maximum length
 function sanitizeString(value: unknown, maxLength: number): string {
@@ -17,6 +28,15 @@ function sanitizeString(value: unknown, maxLength: number): string {
 
 // POST /api/feedback — records a v4.0 feature vote in Supabase `public.feature_feedback`
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(`feedback:${ip}`, FEEDBACK_RATE_LIMIT, FEEDBACK_WINDOW_MS);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+    );
+  }
+
   try {
     const body = await request.json().catch(() => null);
 
@@ -26,10 +46,10 @@ export async function POST(request: NextRequest) {
     const rawLang = sanitizeString(body?.lang, 10).toLowerCase();
     const lang = ALLOWED_LANGS.has(rawLang) ? rawLang : "en";
 
-    // Validate that the user chose a feature option
-    if (!selectedFeature) {
+    // Validate that the user chose one of the allowed feature options
+    if (!selectedFeature || !ALLOWED_FEATURES.has(selectedFeature)) {
       return NextResponse.json(
-        { error: "Please select a feature to vote for." },
+        { error: "Please select a valid feature to vote for." },
         { status: 400 }
       );
     }
@@ -52,10 +72,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Unexpected error while submitting feedback.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("Feedback route unexpected error:", error);
+    return NextResponse.json(
+      { error: "Unable to record your vote right now. Please try again." },
+      { status: 500 }
+    );
   }
 }

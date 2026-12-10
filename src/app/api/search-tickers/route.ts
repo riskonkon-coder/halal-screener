@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import YahooFinance from "yahoo-finance2";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { findThaiStockAliases, hasThaiCharacters } from "@/lib/thaiAliases";
 
 // Instantiate the Yahoo Finance client once on the server
 const yahooFinance = new YahooFinance();
+const SEARCH_RATE_LIMIT = 60; // max 60 requests per minute per IP
+const SEARCH_WINDOW_MS = 60 * 1000;
 
 export interface TickerSearchItem {
   symbol: string;
@@ -13,12 +16,25 @@ export interface TickerSearchItem {
   exchDisp: string;
 }
 
-// Lightweight 5-minute in-memory cache to reduce Yahoo Finance rate-limit pressure
+// Lightweight 5-minute bounded in-memory cache to reduce Yahoo Finance rate-limit pressure
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 500;
 const searchCache = new Map<
   string,
   { expiresAt: number; results: TickerSearchItem[] }
 >();
+
+// Helper: inserts into searchCache while bounding total memory usage
+function setCachedSearch(key: string, results: TickerSearchItem[]): void {
+  if (searchCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = searchCache.keys().next().value;
+    if (oldestKey) searchCache.delete(oldestKey);
+  }
+  searchCache.set(key, {
+    expiresAt: Date.now() + CACHE_TTL_MS,
+    results,
+  });
+}
 
 // Normalizes raw Yahoo Finance exchange codes/names into clean country/exchange badges
 function normalizeExchangeLabel(
@@ -66,6 +82,19 @@ function normalizeExchangeLabel(
 
 // GET /api/search-tickers?q=<query> — live equity & ETF autocomplete via Yahoo Finance
 export async function GET(request: NextRequest) {
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(
+    `search-tickers:${ip}`,
+    SEARCH_RATE_LIMIT,
+    SEARCH_WINDOW_MS
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again shortly.", results: [] },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+    );
+  }
+
   const rawQuery = request.nextUrl.searchParams.get("q") ?? "";
   const query = rawQuery.trim().slice(0, 40);
 
@@ -94,10 +123,7 @@ export async function GET(request: NextRequest) {
 
   // If the user typed Thai script, return local Thai alias matches immediately
   if (hasThaiCharacters(query)) {
-    searchCache.set(cacheKey, {
-      expiresAt: Date.now() + CACHE_TTL_MS,
-      results: thaiMatches,
-    });
+    setCachedSearch(cacheKey, thaiMatches);
     return NextResponse.json({ results: thaiMatches });
   }
 
@@ -144,11 +170,8 @@ export async function GET(request: NextRequest) {
       ),
     ].slice(0, 8);
 
-    // Store in the 5-minute in-memory cache
-    searchCache.set(cacheKey, {
-      expiresAt: Date.now() + CACHE_TTL_MS,
-      results,
-    });
+    // Store in the 5-minute bounded in-memory cache
+    setCachedSearch(cacheKey, results);
 
     return NextResponse.json({ results });
   } catch {

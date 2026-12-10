@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import type { Stock } from "@/data/stocks";
 import { fetchLiveStock } from "@/lib/liveScreen";
@@ -17,13 +18,22 @@ interface HalalAlertRow {
   unsubscribe_token: string;
 }
 
+// Constant-time comparison for Bearer token authentication
+function isValidBearerToken(authHeader: string | null, secret: string): boolean {
+  if (!authHeader) return false;
+  const expected = Buffer.from(`Bearer ${secret}`, "utf8");
+  const provided = Buffer.from(authHeader, "utf8");
+  if (expected.length !== provided.length) return false;
+  return timingSafeEqual(expected, provided);
+}
+
 // GET /api/cron/check-alerts — weekly Vercel Cron job that checks all alert subscriptions
 export async function GET(request: NextRequest) {
-  // 1. Verify Bearer token matches CRON_SECRET
+  // 1. Verify Bearer token matches CRON_SECRET using constant-time comparison
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
 
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || !isValidBearerToken(authHeader, cronSecret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -38,8 +48,9 @@ export async function GET(request: NextRequest) {
       );
 
     if (fetchError) {
+      console.error("Cron check-alerts query error:", fetchError);
       return NextResponse.json(
-        { error: `Failed to query alerts: ${fetchError.message}` },
+        { error: "Failed to query alert subscriptions." },
         { status: 500 }
       );
     }
@@ -124,8 +135,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ checked, notified, errors });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Cron check-alerts failed.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("Cron check-alerts unexpected error:", error);
+    return NextResponse.json(
+      { error: "Cron check-alerts failed." },
+      { status: 500 }
+    );
   }
 }

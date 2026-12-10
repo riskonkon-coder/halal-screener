@@ -14,6 +14,16 @@ export interface StatusAlertEmailParams {
   baseUrl?: string;
 }
 
+// Helper: escapes special HTML characters to prevent HTML injection in emails
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Helper: resolves the public site URL for links inside alert emails
 function resolveBaseUrl(override?: string): string {
   if (override) return override.replace(/\/$/, "");
@@ -49,6 +59,13 @@ export async function sendStatusAlertEmail(
   const standardLabel =
     SHARIAH_STANDARDS[params.standard]?.label || params.standard;
 
+  // Escape dynamic values before interpolating them into email HTML
+  const safeTicker = escapeHtml(params.ticker);
+  const safeStockName = escapeHtml(params.stockName);
+  const safeStandardLabel = escapeHtml(standardLabel);
+  const safeOldStatus = escapeHtml(params.oldStatus);
+  const safeNewStatus = escapeHtml(params.newStatus);
+
   const isNowHalal = params.newStatus === "Halal";
   const statusBadgeColor = isNowHalal ? "#10b981" : "#f43f5e";
   const subject = `[Mizan Invest] ${params.ticker} status changed to ${params.newStatus} (${params.standard})`;
@@ -62,19 +79,19 @@ export async function sendStatusAlertEmail(
         Mizan Invest · Status Change Alert
       </p>
       <h1 style="margin:0 0 16px 0;font-size:22px;color:#ffffff;">
-        ${params.ticker} (${params.stockName})
+        ${safeTicker} (${safeStockName})
       </h1>
 
       <div style="background-color:#09090b;border:1px solid #27272a;border-radius:12px;padding:16px;margin-bottom:16px;">
         <p style="margin:0 0 8px 0;font-size:13px;color:#a1a1aa;">
-          Monitored Standard: <strong style="color:#ffffff;">${standardLabel}</strong>
+          Monitored Standard: <strong style="color:#ffffff;">${safeStandardLabel}</strong>
         </p>
         <p style="margin:0;font-size:15px;">
           Status changed from
-          <strong style="color:#d4d4d8;">${params.oldStatus}</strong>
+          <strong style="color:#d4d4d8;">${safeOldStatus}</strong>
           &rarr;
           <span style="display:inline-block;padding:2px 10px;border-radius:999px;background-color:${statusBadgeColor};color:#ffffff;font-weight:600;font-size:13px;">
-            ${params.newStatus}
+            ${safeNewStatus}
           </span>
         </p>
       </div>
@@ -92,14 +109,14 @@ export async function sendStatusAlertEmail(
 
       <div style="margin-bottom:20px;">
         <a href="${viewStockUrl}" style="display:inline-block;background-color:#10b981;color:#09090b;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px;font-size:14px;">
-          View ${params.ticker} in Mizan Invest
+          View ${safeTicker} in Mizan Invest
         </a>
       </div>
 
       <p style="margin:0;font-size:12px;color:#71717a;line-height:1.5;">
         Informational screening only; always verify official financial statements.
         <br />
-        No longer want alerts for ${params.ticker}?
+        No longer want alerts for ${safeTicker}?
         <a href="${unsubscribeUrl}" style="color:#a1a1aa;text-decoration:underline;">Unsubscribe in one click</a>.
       </p>
     </div>

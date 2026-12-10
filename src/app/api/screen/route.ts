@@ -1,16 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchLiveStock, LiveScreenError } from "@/lib/liveScreen";
+import { fetchLiveStock, LiveScreenError, TICKER_REGEX } from "@/lib/liveScreen";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { screenStock } from "@/lib/shariah";
+
+const SCREEN_RATE_LIMIT = 60; // max 60 screens per minute per IP
+const SCREEN_WINDOW_MS = 60 * 1000;
 
 // In Next.js App Router, exporting a GET function inside `app/api/.../route.ts`
 // creates a server-side HTTP GET endpoint (here: GET /api/screen?ticker=SYMBOL).
 export async function GET(request: NextRequest) {
-  // 1. Read the ?ticker= query parameter from the request URL
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(`screen:${ip}`, SCREEN_RATE_LIMIT, SCREEN_WINDOW_MS);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+    );
+  }
+
+  // 1. Read and validate the ?ticker= query parameter from the request URL
   const ticker = request.nextUrl.searchParams.get("ticker")?.trim().toUpperCase() || "";
 
-  if (!ticker) {
+  if (!ticker || !TICKER_REGEX.test(ticker)) {
     return NextResponse.json(
-      { error: "Please provide a ticker symbol (e.g., /api/screen?ticker=GOOGL)." },
+      { error: "Please provide a valid ticker symbol (e.g., /api/screen?ticker=GOOGL)." },
       { status: 400 }
     );
   }

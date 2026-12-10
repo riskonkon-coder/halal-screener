@@ -109,13 +109,16 @@ function toMarketCapPct(amount: number | undefined, marketCap: number): number {
   return Number(((amount / marketCap) * 100).toFixed(2));
 }
 
+// Allowed ticker symbol format (e.g. AAPL, PTT.BK, BRK-B, ^GSPC, GC=F)
+export const TICKER_REGEX = /^[A-Z0-9.^=-]{1,15}$/;
+
 // Fetches live Yahoo Finance data for a ticker and maps it into our Stock shape
 export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
   const ticker = rawTicker.trim().toUpperCase();
 
-  if (!ticker) {
+  if (!ticker || !TICKER_REGEX.test(ticker)) {
     throw new LiveScreenError(
-      "Please provide a ticker symbol (e.g., /api/screen?ticker=GOOGL).",
+      "Please provide a valid ticker symbol (e.g., AAPL or PTT.BK).",
       400
     );
   }
