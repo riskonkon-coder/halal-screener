@@ -160,6 +160,22 @@ export interface TranslationDictionary {
   portfolioSaveButton: string;
   portfolioRemoveButton: string;
 
+  // Feature Vote Card (v4.0 Market Validation)
+  feedbackBadge: string;
+  feedbackTitle: string;
+  feedbackSubtitle: string;
+  feedbackOptionLineAlerts: string;
+  feedbackOptionThaiSet: string;
+  feedbackOptionZakatPdf: string;
+  feedbackCommentPlaceholder: string;
+  feedbackContactPlaceholder: string;
+  feedbackSubmitButton: string;
+  feedbackSubmitting: string;
+  feedbackThankYouTitle: string;
+  feedbackThankYouDesc: string;
+  feedbackErrorSelect: string;
+  feedbackErrorGeneric: string;
+
   // Methodology & Disclaimer Footer
   footerMethodologyTitle: string;
   footerRuleRevenue: string;
@@ -179,8 +195,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
 
     liveLookupTitle: "Live Global Ticker Lookup",
     liveLookupDesc:
-      "Screen any public company live via Yahoo Finance (Global Markets).",
-    liveLookupPlaceholder: "Ticker or company (e.g., Apple)",
+      "Screen global & Thai SET equities live via Yahoo Finance (e.g., AAPL, NVDA, PTT.BK, ADVANC.BK).",
+    liveLookupPlaceholder: "Ticker or company (e.g., AAPL, NVDA, PTT.BK)",
     liveLookupAria: "Live global ticker or company name",
     liveLookupButton: "Screen Live Stock",
     liveLookupLoading: "Screening...",
@@ -294,7 +310,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "Analyze weighted Shariah compliance ratios and total dividend purification across your holdings.",
     portfolioAddTitle: "Add Holding",
     portfolioTickerLabel: "Ticker or Company",
-    portfolioTickerPlaceholder: "e.g., AAPL or Microsoft",
+    portfolioTickerPlaceholder: "e.g., AAPL, NVDA, PTT.BK",
     portfolioAmountLabel: "Investment Amount",
     portfolioAmountPlaceholder: "e.g., 5000",
     portfolioDividendsLabel: "Annual Dividends (Optional)",
@@ -325,6 +341,23 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     portfolioSaveButton: "Save",
     portfolioRemoveButton: "Remove",
 
+    feedbackBadge: "v4.0 Roadmap",
+    feedbackTitle: "Help Shape v4.0 (Vote Next Feature)",
+    feedbackSubtitle:
+      "Which feature would help your halal investing workflow most?",
+    feedbackOptionLineAlerts: "LINE Status Alerts",
+    feedbackOptionThaiSet: "Thai SET Full Screening",
+    feedbackOptionZakatPdf: "Zakat & Tathir PDF Report",
+    feedbackCommentPlaceholder: "Optional note or ticker request...",
+    feedbackContactPlaceholder: "Optional email or LINE ID",
+    feedbackSubmitButton: "Submit Vote",
+    feedbackSubmitting: "Submitting...",
+    feedbackThankYouTitle: "Thank you for voting!",
+    feedbackThankYouDesc:
+      "Your feedback helps us prioritize what to build next for v4.0.",
+    feedbackErrorSelect: "Please select a feature option first.",
+    feedbackErrorGeneric: "Could not submit your vote right now. Please try again.",
+
     footerMethodologyTitle: "Screening Methodology (AAOIFI Standard 21)",
     footerRuleRevenue:
       "Non-compliant revenue from prohibited business activities",
@@ -345,8 +378,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
 
     liveLookupTitle: "ค้นหาและคัดกรองหุ้นสดทั่วโลก",
     liveLookupDesc:
-      "ตรวจสอบหุ้นบริษัทมหาชนแบบเรียลไทม์ผ่าน Yahoo Finance (ตลาดทั่วโลก)",
-    liveLookupPlaceholder: "ชื่อย่อหุ้นหรือชื่อบริษัท (เช่น Apple)",
+      "ตรวจสอบหุ้นทั่วโลกและหุ้นไทย SET แบบเรียลไทม์ผ่าน Yahoo Finance (เช่น AAPL, NVDA, PTT.BK, ADVANC.BK)",
+    liveLookupPlaceholder: "ชื่อย่อหุ้นหรือชื่อบริษัท (เช่น AAPL, NVDA, PTT.BK)",
     liveLookupAria: "ชื่อย่อหุ้นหรือชื่อบริษัททั่วโลก",
     liveLookupButton: "คัดกรองหุ้นสด",
     liveLookupLoading: "กำลังคัดกรอง...",
@@ -457,7 +490,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "วิเคราะห์อัตราส่วนชารีอะห์ถ่วงน้ำหนักและยอดการชำระล้างเงินปันผลรวมของทั้งพอร์ต",
     portfolioAddTitle: "เพิ่มหุ้นในพอร์ต",
     portfolioTickerLabel: "ชื่อย่อหุ้นหรือชื่อบริษัท",
-    portfolioTickerPlaceholder: "เช่น AAPL หรือ Microsoft",
+    portfolioTickerPlaceholder: "เช่น AAPL, NVDA, PTT.BK",
     portfolioAmountLabel: "จำนวนเงินลงทุน",
     portfolioAmountPlaceholder: "เช่น 5000",
     portfolioDividendsLabel: "เงินปันผลต่อปี (ไม่บังคับ)",
@@ -488,6 +521,23 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     portfolioSaveButton: "บันทึก",
     portfolioRemoveButton: "ลบ",
 
+    feedbackBadge: "แผนพัฒนา v4.0",
+    feedbackTitle: "ร่วมกำหนดทิศทาง v4.0 (โหวตฟีเจอร์ถัดไป)",
+    feedbackSubtitle:
+      "ฟีเจอร์ใดที่จะช่วยให้การลงทุนหุ้นฮะลาลของคุณสะดวกที่สุด?",
+    feedbackOptionLineAlerts: "แจ้งเตือนสถานะผ่าน LINE",
+    feedbackOptionThaiSet: "คัดกรองหุ้นไทย SET เต็มรูปแบบ",
+    feedbackOptionZakatPdf: "รายงาน PDF ซะกาตและตัตฮีร",
+    feedbackCommentPlaceholder: "ข้อเสนอแนะเพิ่มเติมหรือหุ้นที่อยากให้รองรับ (ไม่บังคับ)...",
+    feedbackContactPlaceholder: "อีเมล หรือ LINE ID (ไม่บังคับ)",
+    feedbackSubmitButton: "ส่งโหวต",
+    feedbackSubmitting: "กำลังส่ง...",
+    feedbackThankYouTitle: "ขอบคุณสำหรับคะแนนโหวต!",
+    feedbackThankYouDesc:
+      "ความคิดเห็นของคุณช่วยให้เราจัดลำดับความสำคัญสำหรับ v4.0 ได้ตรงจุดยิ่งขึ้น",
+    feedbackErrorSelect: "กรุณาเลือกฟีเจอร์ที่ต้องการโหวตก่อน",
+    feedbackErrorGeneric: "ไม่สามารถส่งโหวตได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง",
+
     footerMethodologyTitle: "หลักเกณฑ์การคัดกรอง (AAOIFI มาตรฐานที่ 21)",
     footerRuleRevenue: "รายได้ที่ไม่สอดคล้องชารีอะห์จากกิจกรรมต้องห้าม",
     footerRuleDebt: "หนี้สินที่มีดอกเบี้ยเทียบกับมูลค่าตลาด",
@@ -507,8 +557,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
 
     liveLookupTitle: "الفحص المباشر للأسهم العالمية",
     liveLookupDesc:
-      "افحص أي شركة مدرجة مباشرة عبر Yahoo Finance (الأسواق العالمية).",
-    liveLookupPlaceholder: "رمز السهم أو اسم الشركة (مثل Apple)",
+      "افحص الأسهم العالمية وأسهم تايلاند (SET) مباشرة عبر Yahoo Finance (مثل AAPL, NVDA, PTT.BK).",
+    liveLookupPlaceholder: "رمز السهم أو اسم الشركة (مثل AAPL, NVDA, PTT.BK)",
     liveLookupAria: "رمز السهم أو اسم الشركة العالمي",
     liveLookupButton: "فحص السهم مباشرة",
     liveLookupLoading: "جاري الفحص...",
@@ -619,7 +669,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       "تحليل نسب التوافق الشرعي المرجحة وإجمالي التطهير عبر جميع أسهم محفظتك.",
     portfolioAddTitle: "إضافة سهم للمحفظة",
     portfolioTickerLabel: "رمز السهم أو اسم الشركة",
-    portfolioTickerPlaceholder: "مثل AAPL أو Microsoft",
+    portfolioTickerPlaceholder: "مثل AAPL, NVDA, PTT.BK",
     portfolioAmountLabel: "مبلغ الاستثمار",
     portfolioAmountPlaceholder: "مثل 5000",
     portfolioDividendsLabel: "التوزيعات السنوية (اختياري)",
@@ -649,6 +699,22 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     portfolioEditButton: "تعديل",
     portfolioSaveButton: "حفظ",
     portfolioRemoveButton: "حذف",
+
+    feedbackBadge: "خارطة طريق v4.0",
+    feedbackTitle: "ساهم في تشكيل v4.0 (صوّت للميزة القادمة)",
+    feedbackSubtitle: "أي ميزة ستساعدك أكثر في استثمارك المتوافق مع الشريعة؟",
+    feedbackOptionLineAlerts: "تنبيهات الحالة عبر LINE",
+    feedbackOptionThaiSet: "فحص كامل لأسهم السوق التايلندي SET",
+    feedbackOptionZakatPdf: "تقرير PDF للزكاة والتطهير",
+    feedbackCommentPlaceholder: "ملاحظة اختيارية أو رمز سهم مقترح...",
+    feedbackContactPlaceholder: "البريد الإلكتروني أو معرّف LINE (اختياري)",
+    feedbackSubmitButton: "إرسال التصويت",
+    feedbackSubmitting: "جاري الإرسال...",
+    feedbackThankYouTitle: "شكراً لمشاركتك!",
+    feedbackThankYouDesc:
+      "تساعدنا ملاحظاتك في تحديد أولويات التطوير للإصدار v4.0.",
+    feedbackErrorSelect: "يرجى اختيار ميزة أولاً.",
+    feedbackErrorGeneric: "تعذر إرسال تصويتك حالياً. يرجى المحاولة مرة أخرى.",
 
     footerMethodologyTitle: "منهجية الفحص (معيار أيوفي الشرعي 21)",
     footerRuleRevenue: "الإيرادات غير المتوافقة من الأنشطة المحرمة",

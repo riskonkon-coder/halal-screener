@@ -15,6 +15,7 @@ import { LOCALE_OPTIONS, TRANSLATIONS, type Locale } from "@/lib/i18n";
 import PurificationCalculator from "./PurificationCalculator";
 import FinancialHealthSection from "./FinancialHealthSection";
 import CompareModal from "./CompareModal";
+import FeatureVoteCard from "./FeatureVoteCard";
 import MethodologyFooter from "./MethodologyFooter";
 import PortfolioScanner, {
   estimateAnnualDividends,
@@ -1270,6 +1271,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
           onClose={() => setShowCompareModal(false)}
         />
       )}
+
+      {/* v4.0 Market Validation & Feature Vote Card */}
+      <FeatureVoteCard locale={locale} />
 
       {/* AAOIFI Standard 21 Methodology & Disclaimer Footer */}
       <MethodologyFooter locale={locale} />

@@ -63,6 +63,44 @@ function toFiniteNumber(value: unknown, multiplier = 1): number | undefined {
   return Number((value * multiplier).toFixed(2));
 }
 
+// Concise country/market labels so card sector text is never truncated or squashed
+const COUNTRY_LABELS: Record<string, string> = {
+  "united states": "US",
+  "united states of america": "US",
+  "united kingdom": "UK",
+  "saudi arabia": "Saudi",
+  thailand: "TH",
+  netherlands: "NL",
+  germany: "DE",
+  japan: "JP",
+  china: "CN",
+  "hong kong": "HK",
+  singapore: "SG",
+  canada: "CA",
+  france: "FR",
+  switzerland: "CH",
+  "south korea": "KR",
+  malaysia: "MY",
+  indonesia: "ID",
+  "united arab emirates": "UAE",
+  australia: "AU",
+  india: "IN",
+  belgium: "BE",
+};
+
+// Helper: normalizes verbose Yahoo Finance country/exchange strings into short badges
+export function normalizeMarketLabel(rawMarket?: string, ticker?: string): string {
+  const cleaned = rawMarket?.trim();
+  if (cleaned) {
+    const mapped = COUNTRY_LABELS[cleaned.toLowerCase()];
+    if (mapped) return mapped;
+    return cleaned;
+  }
+  if (ticker?.toUpperCase().endsWith(".BK")) return "TH";
+  if (ticker?.toUpperCase().endsWith(".SR")) return "Saudi";
+  return "Global";
+}
+
 // Helper: safely divides a balance-sheet value by market cap and returns a percentage
 function toMarketCapPct(amount: number | undefined, marketCap: number): number {
   if (!amount || !Number.isFinite(amount) || marketCap <= 0) {
@@ -204,7 +242,7 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
       ticker: price?.symbol || ticker,
       name: price?.longName || price?.shortName || ticker,
       sector,
-      market: profile?.country || price?.exchangeName || "Global",
+      market: normalizeMarketLabel(profile?.country || price?.exchangeName, ticker),
       coreBusinessHalal: coreBusiness.halal,
       businessNote,
       nonCompliantRevenuePct: 0,
