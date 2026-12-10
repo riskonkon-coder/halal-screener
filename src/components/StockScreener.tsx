@@ -19,6 +19,7 @@ import CompareModal from "./CompareModal";
 import FeatureVoteCard from "./FeatureVoteCard";
 import MethodologyFooter from "./MethodologyFooter";
 import ShariahGuideModal from "./ShariahGuideModal";
+import ZakatCalculatorModal from "./ZakatCalculatorModal";
 import PortfolioScanner, {
   estimateAnnualDividends,
   PORTFOLIO_STORAGE_KEY,
@@ -88,6 +89,8 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   const [showCompareModal, setShowCompareModal] = useState(false);
   // State for the Shariah Methodology & Fiqh Evidence Guide modal
   const [showShariahGuide, setShowShariahGuide] = useState(false);
+  // State for the AAOIFI Standard 35 Zakat Calculator modal
+  const [showZakatModal, setShowZakatModal] = useState(false);
 
   // State for the Live Global Ticker Lookup bar & autocomplete dropdown
   const [liveTicker, setLiveTicker] = useState("");
@@ -814,6 +817,16 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
               </button>
             );
           })}
+
+          {/* Prominent Zakat Calculator trigger button next to Watchlist & Portfolio */}
+          <button
+            type="button"
+            onClick={() => setShowZakatModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:border-amber-400/60 hover:bg-amber-500/20"
+          >
+            <span aria-hidden="true">🕌</span>
+            <span>{t.zakatButton}</span>
+          </button>
         </div>
       </div>
 
@@ -1359,6 +1372,15 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         <ShariahGuideModal
           locale={locale}
           onClose={() => setShowShariahGuide(false)}
+        />
+      )}
+
+      {/* AAOIFI Standard 35 Zakat Calculator Modal */}
+      {showZakatModal && (
+        <ZakatCalculatorModal
+          locale={locale}
+          portfolioHoldings={portfolioHoldings}
+          onClose={() => setShowZakatModal(false)}
         />
       )}
 

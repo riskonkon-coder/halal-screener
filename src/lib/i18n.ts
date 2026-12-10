@@ -45,6 +45,7 @@ export interface TranslationDictionary {
   filterNotHalal: string;
   filterWatchlist: string;
   filterPortfolio: string;
+  zakatButton: string;
   showingPrefix: string;
   showingOf: string;
   showingSuffix: string;
@@ -193,6 +194,64 @@ export interface TranslationDictionary {
 
   // Shariah Guide Modal (v3.2)
   shariahGuide: ShariahGuideContent;
+
+  // Zakat Calculator Modal (v3.3)
+  zakatCalculator: ZakatCalculatorContent;
+}
+
+export interface ZakatCalculatorContent {
+  modalTitle: string;
+  modalSubtitle: string;
+  closeAria: string;
+
+  // Step 1: Nisab & Calendar
+  step1Title: string;
+  currencyLabel: string;
+  nisabStandardLabel: string;
+  nisabGoldOption: string;
+  nisabSilverOption: string;
+  pricePerGramGold: string;
+  pricePerGramSilver: string;
+  calendarLabel: string;
+  calendarLunar: string;
+  calendarSolar: string;
+
+  // Step 2: Stock Zakat
+  step2Title: string;
+  step2Subtitle: string;
+  importPortfolioButton: string;
+  importedPortfolioMsg: string;
+  emptyPortfolioMsg: string;
+  addStockRowButton: string;
+  applyAllIntentLabel: string;
+  stockTickerPlaceholder: string;
+  stockValuePlaceholder: string;
+  intentTrading: string;
+  intentLongTerm: string;
+  intentCompanyPays: string;
+  zakatablePctLabel: string;
+  zakatableAmountShort: string;
+  removeRowAria: string;
+  noStocksNote: string;
+
+  // Step 3: Other Assets & Liabilities
+  step3Title: string;
+  cashLabel: string;
+  goldSilverLabel: string;
+  inventoryCryptoLabel: string;
+  debtsLabel: string;
+
+  // Step 4: Summary Result
+  step4Title: string;
+  totalStocksZakatable: string;
+  totalOtherNet: string;
+  netZakatableWealth: string;
+  nisabThresholdLabel: string;
+  statusAboveNisab: string;
+  statusBelowNisab: string;
+  zakatRateLabel: string;
+  totalZakatPayable: string;
+  shariahRefNote: string;
 }
 
 export interface ShariahGuideContent {
@@ -315,6 +374,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     filterNotHalal: "Not Halal",
     filterWatchlist: "Watchlist",
     filterPortfolio: "Portfolio",
+    zakatButton: "Zakat Calculator",
     showingPrefix: "Showing",
     showingOf: "of",
     showingSuffix: "stocks",
@@ -565,6 +625,60 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
           "Before making a final investment decision, always review the company's official annual report (10-K / Form 56-1 One Report for Thai SET) and financial statement footnotes to distinguish conventional interest deposits from Shariah-compliant Islamic bank deposits and Sukuk.",
       },
     },
+
+    zakatCalculator: {
+      modalTitle: "Zakat Calculator (AAOIFI Standard No. 35)",
+      modalSubtitle:
+        "Calculate your annual Zakat on stocks, savings, gold, and business assets after completing one Hawl (year).",
+      closeAria: "Close Zakat calculator",
+
+      step1Title: "1. Nisab & Calendar Basis",
+      currencyLabel: "Currency",
+      nisabStandardLabel: "Nisab Standard",
+      nisabGoldOption: "Gold (85g — AAOIFI Primary)",
+      nisabSilverOption: "Silver (595g)",
+      pricePerGramGold: "Gold Price / Gram",
+      pricePerGramSilver: "Silver Price / Gram",
+      calendarLabel: "Hawl (Year) Basis",
+      calendarLunar: "Lunar / Hijri (2.5%)",
+      calendarSolar: "Solar / Gregorian (2.577%)",
+
+      step2Title: "2. Stock Zakat (AAOIFI Std 35 & Fiqh Academy Res. 28)",
+      step2Subtitle:
+        "Import holdings from your Portfolio or add stocks manually, then choose your holding intent.",
+      importPortfolioButton: "Import from My Portfolio",
+      importedPortfolioMsg: "Imported holdings from your Portfolio.",
+      emptyPortfolioMsg: "Your Portfolio is currently empty. Add stocks manually below.",
+      addStockRowButton: "+ Add Stock",
+      applyAllIntentLabel: "Set all stocks to:",
+      stockTickerPlaceholder: "Ticker (e.g. AAPL)",
+      stockValuePlaceholder: "Market Value",
+      intentTrading: "Active Trading (100% Market Value)",
+      intentLongTerm: "Long-Term Investment (30% Proxy / Custom)",
+      intentCompanyPays: "Company Already Pays Zakat (Exempt)",
+      zakatablePctLabel: "Zakatable %",
+      zakatableAmountShort: "Zakatable",
+      removeRowAria: "Remove stock row",
+      noStocksNote: "No stocks added yet. Click 'Import from My Portfolio' or '+ Add Stock'.",
+
+      step3Title: "3. Other Zakatable Assets & Short-Term Liabilities",
+      cashLabel: "Cash & Bank Savings",
+      goldSilverLabel: "Gold & Silver Value",
+      inventoryCryptoLabel: "Business Inventory / Crypto",
+      debtsLabel: "Minus: Short-Term Due Debts",
+
+      step4Title: "4. Zakat Summary Result",
+      totalStocksZakatable: "Zakatable Stock Value",
+      totalOtherNet: "Other Net Zakatable Assets",
+      netZakatableWealth: "Total Net Zakatable Wealth",
+      nisabThresholdLabel: "Current Nisab Threshold",
+      statusAboveNisab: "Above Nisab — Zakat Obligatory",
+      statusBelowNisab: "Below Nisab — No Zakat Due",
+      zakatRateLabel: "Applied Rate",
+      totalZakatPayable: "Total Zakat Payable",
+      shariahRefNote:
+        "Reference: AAOIFI Shariah Standard No. 35 (Zakat) & International Islamic Fiqh Academy Resolution No. 28 (4/3). Zakat is due when net zakatable wealth meets or exceeds Nisab for one full Hawl. For long-term stocks, 30% is a widely used proxy when exact balance-sheet zakatable assets per share are unavailable.",
+    },
   },
 
   th: {
@@ -605,6 +719,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     filterNotHalal: "ไม่ฮะลาล",
     filterWatchlist: "รายการติดตาม",
     filterPortfolio: "พอร์ตโฟลิโอ",
+    zakatButton: "คำนวณซะกาต",
     showingPrefix: "แสดง",
     showingOf: "จาก",
     showingSuffix: "หุ้น",
@@ -852,6 +967,60 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
           "ก่อนตัดสินใจลงทุนจริง ควรตรวจสอบรายงานประจำปีฉบับทางการ (10-K สำหรับหุ้นสหรัฐฯ หรือแบบ 56-1 One Report สำหรับหุ้นไทย SET) และหมายเหตุประกอบงบการเงิน เพื่อแยกแยะเงินฝากธนาคารทั่วไปออกจากเงินฝากธนาคารอิสลามและศุกูกอย่างแม่นยำ",
       },
     },
+
+    zakatCalculator: {
+      modalTitle: "เครื่องคำนวณซะกาตมาตรฐานสากล (AAOIFI ฉบับที่ 35)",
+      modalSubtitle:
+        "คำนวณซะกาตประจำปีสำหรับหุ้น เงินออม ทองคำ และสินทรัพย์ธุรกิจ เมื่อครอบครองครบหนึ่งฮาวล์ (Hawl)",
+      closeAria: "ปิดเครื่องคำนวณซะกาต",
+
+      step1Title: "1. ตั้งค่าเกณฑ์นิศอบ (Nisab) และปฏิทินฮาวล์ (Hawl)",
+      currencyLabel: "สกุลเงิน",
+      nisabStandardLabel: "มาตรฐานนิศอบ (Nisab)",
+      nisabGoldOption: "ทองคำ (85 กรัม — เกณฑ์หลัก AAOIFI)",
+      nisabSilverOption: "เงิน (595 กรัม)",
+      pricePerGramGold: "ราคาทองคำ / กรัม",
+      pricePerGramSilver: "ราคาเงิน / กรัม",
+      calendarLabel: "ฐานปีฮาวล์ (Hawl)",
+      calendarLunar: "ปีจันทรคติ / ฮิจเราะห์ (2.5%)",
+      calendarSolar: "ปีสุริยคติ / สากล (2.577%)",
+
+      step2Title: "2. ซะกาตหุ้น (มาตรฐานชารีอะห์ AAOIFI ฉบับที่ 35 และมติที่ 28)",
+      step2Subtitle:
+        "ดึงรายการหุ้นจากพอร์ตโฟลิโอของคุณ หรือเพิ่มหุ้นเอง แล้วเลือกเจตนาการถือครอง",
+      importPortfolioButton: "นำเข้าจากพอร์ตของฉัน",
+      importedPortfolioMsg: "นำเข้าหุ้นจากพอร์ตโฟลิโอเรียบร้อยแล้ว",
+      emptyPortfolioMsg: "พอร์ตโฟลิโอของคุณยังว่างอยู่ สามารถเพิ่มหุ้นด้วยตนเองด้านล่าง",
+      addStockRowButton: "+ เพิ่มหุ้น",
+      applyAllIntentLabel: "ตั้งค่าทุกหุ้นเป็น:",
+      stockTickerPlaceholder: "ชื่อย่อหุ้น (เช่น PTT.BK)",
+      stockValuePlaceholder: "มูลค่าตลาด",
+      intentTrading: "หุ้นเก็งกำไร / ซื้อขาย (100% ของมูลค่าตลาด)",
+      intentLongTerm: "หุ้นลงทุนระยะยาว (เกณฑ์ประมาณ 30% / กำหนดเอง)",
+      intentCompanyPays: "บริษัทจ่ายซะกาตแล้ว เช่น หุ้นซาอุฯ (ยกเว้น)",
+      zakatablePctLabel: "สัดส่วนสินทรัพย์ซะกาต %",
+      zakatableAmountShort: "ฐานซะกาต",
+      removeRowAria: "ลบรายการหุ้น",
+      noStocksNote: "ยังไม่มีรายการหุ้น คลิก 'นำเข้าจากพอร์ตของฉัน' หรือ '+ เพิ่มหุ้น'",
+
+      step3Title: "3. สินทรัพย์ซะกาตอื่น ๆ และหนี้สินระยะสั้น",
+      cashLabel: "เงินสดและเงินฝากธนาคาร",
+      goldSilverLabel: "มูลค่าทองคำและเงิน",
+      inventoryCryptoLabel: "สินค้าคงคลังธุรกิจ / คริปโต",
+      debtsLabel: "หัก: หนี้สินระยะสั้นที่ถึงกำหนดชำระ",
+
+      step4Title: "4. สรุปผลการคำนวณซะกาต",
+      totalStocksZakatable: "มูลค่าหุ้นที่เข้าเกณฑ์ซะกาต",
+      totalOtherNet: "สินทรัพย์ซะกาตอื่น ๆ สุทธิ",
+      netZakatableWealth: "ทรัพย์สินสุทธิที่เข้าเกณฑ์ซะกาต",
+      nisabThresholdLabel: "เกณฑ์นิศอบ (Nisab) ปัจจุบัน",
+      statusAboveNisab: "ถึงเกณฑ์นิศอบ — จำเป็นต้องจ่ายซะกาต",
+      statusBelowNisab: "ต่ำกว่าเกณฑ์นิศอบ — ยังไม่ต้องจ่ายซะกาต",
+      zakatRateLabel: "อัตราซะกาตที่ใช้",
+      totalZakatPayable: "ยอดซะกาตที่ต้องจ่ายทั้งหมด",
+      shariahRefNote:
+        "อ้างอิง: มาตรฐานชารีอะห์ AAOIFI ฉบับที่ 35 (ซะกาต) และมติสภานิติศาสตร์อิสลามนานาชาติที่ 28 (4/3) ซะกาตมีผลบังคับเมื่อทรัพย์สินสุทธิถึงเกณฑ์นิศอบ (Nisab) ครบ 1 ฮาวล์ (Hawl) สำหรับหุ้นลงทุนระยะยาว สัดส่วน 30% เป็นค่าประมาณมาตรฐานกรณีไม่สามารถคำนวณสินทรัพย์หมุนเวียนต่อหุ้นจากงบการเงินได้โดยตรง",
+    },
   },
 
   ar: {
@@ -892,6 +1061,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     filterNotHalal: "غير حلال",
     filterWatchlist: "قائمة المراقبة",
     filterPortfolio: "المحفظة",
+    zakatButton: "حاسبة الزكاة",
     showingPrefix: "عرض",
     showingOf: "من",
     showingSuffix: "سهم",
@@ -1137,6 +1307,60 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
         verifyBody:
           "قبل اتخاذ قرار الاستثمار النهائي، راجع التقارير السنوية الرسمية (مثل 10-K) وإيضاحات القوائم المالية للتمييز الدقيق بين الودائع التقليدية والودائع الإسلامية والصكوك.",
       },
+    },
+
+    zakatCalculator: {
+      modalTitle: "حاسبة الزكاة العالمية (معيار أيوفي الشرعي رقم 35)",
+      modalSubtitle:
+        "احسب زكاتك السنوية على الأسهم والمدخرات والذهب والأصول التجارية بعد مرور الحول.",
+      closeAria: "إغلاق حاسبة الزكاة",
+
+      step1Title: "1. إعدادات النصاب والحول",
+      currencyLabel: "العملة",
+      nisabStandardLabel: "معيار النصاب",
+      nisabGoldOption: "الذهب (85 جرام — معيار أيوفي الأساسي)",
+      nisabSilverOption: "الفضة (595 جرام)",
+      pricePerGramGold: "سعر جرام الذهب",
+      pricePerGramSilver: "سعر جرام الفضة",
+      calendarLabel: "أساس الحول (السنة)",
+      calendarLunar: "السنة الهجرية / القمرية (2.5%)",
+      calendarSolar: "السنة الميلادية / الشمسية (2.577%)",
+
+      step2Title: "2. زكاة الأسهم (معيار أيوفي 35 وقرار مجمع الفقه 28)",
+      step2Subtitle:
+        "استورد أسهمك من المحفظة أو أضفها يدوياً ثم حدد نية الاحتفاظ لكل سهم.",
+      importPortfolioButton: "استيراد من محفظتي",
+      importedPortfolioMsg: "تم استيراد الأسهم من محفظتك بنجاح.",
+      emptyPortfolioMsg: "محفظتك فارغة حالياً. يمكنك إضافة الأسهم يدوياً أدناه.",
+      addStockRowButton: "+ إضافة سهم",
+      applyAllIntentLabel: "تعيين الكل كـ:",
+      stockTickerPlaceholder: "رمز السهم (مثل AAPL)",
+      stockValuePlaceholder: "القيمة السوقية",
+      intentTrading: "أسهم المضاربة / المتاجرة (100% من القيمة السوقية)",
+      intentLongTerm: "أسهم الاستثمار طويل الأجل (تقدير 30% / مخصص)",
+      intentCompanyPays: "الشركة تزكي نيابةً عن المساهمين (معفى)",
+      zakatablePctLabel: "نسبة الأصول الزكوية %",
+      zakatableAmountShort: "الوعاء الزكوي",
+      removeRowAria: "حذف السهم",
+      noStocksNote: "لم تُضف أي أسهم بعد. انقر على 'استيراد من محفظتي' أو '+ إضافة سهم'.",
+
+      step3Title: "3. الأصول الزكوية الأخرى والالتزامات قصيرة الأجل",
+      cashLabel: "النقد والمدخرات البنكية",
+      goldSilverLabel: "قيمة الذهب والفضة",
+      inventoryCryptoLabel: "عروض التجارة / الأصول الرقمية",
+      debtsLabel: "يُخصم: الديون الحالة قصيرة الأجل",
+
+      step4Title: "4. ملخص حساب الزكاة",
+      totalStocksZakatable: "الوعاء الزكوي للأسهم",
+      totalOtherNet: "صافي الأصول الزكوية الأخرى",
+      netZakatableWealth: "إجمالي صافي الثروة الزكوية",
+      nisabThresholdLabel: "حد النصاب الحالي",
+      statusAboveNisab: "بلغ النصاب — الزكاة واجبة",
+      statusBelowNisab: "دون النصاب — لا تجب الزكاة",
+      zakatRateLabel: "نسبة الزكاة المطبقة",
+      totalZakatPayable: "إجمالي الزكاة الواجب إخراجها",
+      shariahRefNote:
+        "المرجع: معيار أيوفي الشرعي رقم 35 (الزكاة) وقرار مجمع الفقه الإسلامي الدولي رقم 28 (4/3). تجب الزكاة إذا بلغ صافي المال النصاب وحال عليه الحول. وفي أسهم الاستثمار طويل الأجل يُستخدم تقدير 30% شائعاً عند تعذر استخراج الأصول الزكوية الدقيقة لكل سهم من القوائم المالية.",
     },
   },
 };
