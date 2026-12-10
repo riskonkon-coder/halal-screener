@@ -75,7 +75,8 @@ function detectTickerCurrency(ticker: string): ZakatCurrency {
 interface ZakatCalculatorModalProps {
   locale: Locale;
   portfolioHoldings: PortfolioHolding[];
-  onClose: () => void;
+  onClose?: () => void;
+  mode?: "modal" | "page";
 }
 
 // Safely parses a numeric string input, returning 0 for empty or invalid values
@@ -88,7 +89,9 @@ export default function ZakatCalculatorModal({
   locale,
   portfolioHoldings,
   onClose,
+  mode = "modal",
 }: ZakatCalculatorModalProps) {
+  const isPage = mode === "page";
   const z = TRANSLATIONS[locale].zakatCalculator;
   const isRtl = locale === "ar";
 
@@ -136,7 +139,7 @@ export default function ZakatCalculatorModal({
   // Close on Escape key
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onClose?.();
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -379,36 +382,50 @@ export default function ZakatCalculatorModal({
   return (
     <div
       dir={isRtl ? "rtl" : "ltr"}
-      role="dialog"
-      aria-modal="true"
+      role={isPage ? undefined : "dialog"}
+      aria-modal={isPage ? undefined : true}
       aria-label={z.modalTitle}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      onClick={isPage ? undefined : onClose}
+      className={
+        isPage
+          ? "mx-auto w-full max-w-4xl px-4 py-8 sm:px-6"
+          : "fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      }
     >
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl"
+        onClick={isPage ? undefined : (e) => e.stopPropagation()}
+        className={
+          isPage
+            ? "flex w-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-xl"
+            : "flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl"
+        }
       >
-        {/* Sticky modal header */}
+        {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-800 px-5 py-4 sm:px-6">
           <div>
-            <h2 className="text-base font-bold text-white sm:text-lg">
+            <h1 className="text-lg font-bold text-white sm:text-xl">
               {z.modalTitle}
-            </h2>
+            </h1>
             <p className="mt-1 text-xs text-slate-400">{z.modalSubtitle}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={z.closeAria}
-            className="shrink-0 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition hover:border-slate-700 hover:text-white"
-          >
-            ✕
-          </button>
+          {!isPage && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={z.closeAria}
+              className="shrink-0 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition hover:border-slate-700 hover:text-white"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
-        {/* Scrollable calculator body */}
-        <div className="space-y-6 overflow-y-auto px-5 py-5 text-xs text-slate-300 sm:px-6">
+        {/* Calculator body */}
+        <div
+          className={`space-y-6 px-5 py-5 text-xs text-slate-300 sm:px-6 ${
+            isPage ? "" : "overflow-y-auto"
+          }`}
+        >
           {/* STEP 1: Nisab & Calendar Basis */}
           <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
             <h3 className="text-sm font-semibold text-emerald-300">

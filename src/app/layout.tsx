@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { AppProvider } from "@/context/AppContext";
+import Navbar from "@/components/Navbar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -62,8 +65,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        {children}
+      <body className="min-h-full flex flex-col bg-slate-950 text-slate-100">
+        <AppProvider>
+          <Suspense fallback={<div className="h-14 border-b border-slate-800 bg-slate-950" />}>
+            <Navbar />
+          </Suspense>
+          <div className="flex-1">{children}</div>
+        </AppProvider>
         {/* Tracks real page views and traffic on Vercel */}
         <Analytics />
       </body>

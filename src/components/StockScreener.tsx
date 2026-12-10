@@ -3,27 +3,24 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Stock } from "@/data/stocks";
 import type { TickerSearchItem } from "@/app/api/search-tickers/route";
 import {
   formatLimitLabel,
   screenStock,
   SHARIAH_STANDARD_LIST,
-  type ShariahStandard,
 } from "@/lib/shariah";
-import { LOCALE_OPTIONS, TRANSLATIONS, type Locale } from "@/lib/i18n";
+import { TRANSLATIONS } from "@/lib/i18n";
 import { resolveThaiAliasToSymbol } from "@/lib/thaiAliases";
+import { useAppContext } from "@/context/AppContext";
 import PurificationCalculator from "./PurificationCalculator";
 import FinancialHealthSection from "./FinancialHealthSection";
-import CompareModal from "./CompareModal";
 import FeatureVoteCard from "./FeatureVoteCard";
 import MethodologyFooter from "./MethodologyFooter";
-import ShariahGuideModal from "./ShariahGuideModal";
-import ZakatCalculatorModal from "./ZakatCalculatorModal";
 import PortfolioScanner, {
   estimateAnnualDividends,
-  PORTFOLIO_STORAGE_KEY,
-  type PortfolioHolding,
 } from "./PortfolioScanner";
 
 // Allowed values for the status filter buttons
@@ -56,10 +53,23 @@ interface StockScreenerProps {
 }
 
 export default function StockScreener({ stocks }: StockScreenerProps) {
-  // Persisted watchlist of bookmarked stocks (starts empty to match SSR HTML)
-  const [savedWatchlist, setSavedWatchlist] = useState<Stock[]>([]);
-  // Persisted portfolio holdings (starts empty to match SSR HTML)
-  const [portfolioHoldings, setPortfolioHoldings] = useState<PortfolioHolding[]>([]);
+  const router = useRouter();
+  const {
+    locale,
+    shariahStandard,
+    setShariahStandard,
+    savedWatchlist,
+    toggleWatchlist: handleToggleWatchlist,
+    isInWatchlist,
+    portfolioHoldings,
+    addPortfolioHolding: handleAddHolding,
+    updatePortfolioHolding: handleUpdateHolding,
+    removePortfolioHolding: handleRemoveHolding,
+    isInPortfolio,
+    compareStocks,
+    toggleCompare: handleToggleCompare,
+  } = useAppContext();
+
   // Inline quick-add state inside the Stock Detail Modal
   const [showQuickAddPortfolio, setShowQuickAddPortfolio] = useState(false);
   const [quickAddAmount, setQuickAddAmount] = useState("");
@@ -68,10 +78,6 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   const [alertSubmitting, setAlertSubmitting] = useState(false);
   const [alertSuccess, setAlertSuccess] = useState<string | null>(null);
   const [alertError, setAlertError] = useState<string | null>(null);
-  // Active UI language (defaults to English for hydration-safe SSR)
-  const [locale, setLocale] = useState<Locale>("en");
-  // Tracks whether we have loaded saved data from localStorage on the client
-  const [isHydrated, setIsHydrated] = useState(false);
 
   const t = TRANSLATIONS[locale];
   const isRtl = locale === "ar";
@@ -80,17 +86,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
   // the UI whenever the user types, filters, or clicks a stock card.
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
-  const [shariahStandard, setShariahStandard] =
-    useState<ShariahStandard>("AAOIFI");
   const [selectedStock, setSelectedStock] = useState<Stock | null>(null);
-
-  // State for Side-by-Side Comparison mode (max 2 stocks)
-  const [compareStocks, setCompareStocks] = useState<Stock[]>([]);
-  const [showCompareModal, setShowCompareModal] = useState(false);
-  // State for the Shariah Methodology & Fiqh Evidence Guide modal
-  const [showShariahGuide, setShowShariahGuide] = useState(false);
-  // State for the AAOIFI Standard 35 Zakat Calculator modal
-  const [showZakatModal, setShowZakatModal] = useState(false);
 
   // State for the Live Global Ticker Lookup bar & autocomplete dropdown
   const [liveTicker, setLiveTicker] = useState("");
@@ -145,73 +141,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     }
   }
 
-  // Load saved watchlist & language from localStorage once mounted in the browser
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(WATCHLIST_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          setSavedWatchlist(parsed as Stock[]);
-        }
-      }
-      const savedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-      if (savedLocale === "en" || savedLocale === "th" || savedLocale === "ar") {
-        setLocale(savedLocale);
-      }
-      const rawPortfolio = window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
-      if (rawPortfolio) {
-        const parsedPortfolio = JSON.parse(rawPortfolio);
-        if (Array.isArray(parsedPortfolio)) {
-          setPortfolioHoldings(parsedPortfolio as PortfolioHolding[]);
-        }
-      }
-    } catch {
-      // Ignore malformed storage data
-    } finally {
-      setIsHydrated(true);
-    }
-  }, []);
-
-  // Sync watchlist changes back to localStorage only after initial hydration
-  useEffect(() => {
-    if (!isHydrated) return;
-    try {
-      window.localStorage.setItem(
-        WATCHLIST_STORAGE_KEY,
-        JSON.stringify(savedWatchlist)
-      );
-    } catch {
-      // Ignore storage quota or private-mode errors
-    }
-  }, [savedWatchlist, isHydrated]);
-
-  // Sync portfolio changes back to localStorage only after initial hydration
-  useEffect(() => {
-    if (!isHydrated) return;
-    try {
-      window.localStorage.setItem(
-        PORTFOLIO_STORAGE_KEY,
-        JSON.stringify(portfolioHoldings)
-      );
-    } catch {
-      // Ignore storage quota or private-mode errors
-    }
-  }, [portfolioHoldings, isHydrated]);
-
-  // Sync document direction (RTL for Arabic, LTR otherwise), lang, and localStorage
-  useEffect(() => {
-    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
-    document.documentElement.lang = locale;
-    if (!isHydrated) return;
-    try {
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-    } catch {
-      // Ignore storage quota or private-mode errors
-    }
-  }, [locale, isHydrated]);
-
-  // Reusable helper: calls /api/screen?ticker=... and opens the modal on success.
+  // Reusable helper: calls /api/screen?ticker=... and navigates to /stock/[ticker] on success.
   // If direct lookup fails (e.g. user hit Enter on a company name before autocomplete loaded),
   // it falls back to /api/search?q=... and automatically screens the top match.
   const screenLiveTicker = useCallback(async (rawInput: string) => {
@@ -231,10 +161,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
       const data = await response.json();
 
       if (response.ok) {
-        // Open the existing detail modal with the live-screened stock
-        setSelectedStock(data.stock as Stock);
         setLiveTicker("");
         setSuggestions([]);
+        router.push(`/stock/${encodeURIComponent((data.stock as Stock).ticker)}`);
         return;
       }
 
@@ -264,9 +193,11 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
           const retryData = await retryRes.json();
 
           if (retryRes.ok) {
-            setSelectedStock(retryData.stock as Stock);
             setLiveTicker("");
             setSuggestions([]);
+            router.push(
+              `/stock/${encodeURIComponent((retryData.stock as Stock).ticker)}`
+            );
             return;
           }
           setLookupError(retryData.error || t.liveLookupErrorGeneric);
@@ -280,7 +211,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     } finally {
       setIsScreening(false);
     }
-  }, [t.liveLookupErrorGeneric, t.liveLookupErrorNetwork]);
+  }, [router, t.liveLookupErrorGeneric, t.liveLookupErrorNetwork]);
 
   // On initial mount, auto-screen if a ?ticker=... query param is present in the URL
   useEffect(() => {
@@ -350,94 +281,10 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
     }
   }
 
-  // Helper to check if a ticker is currently saved in the user's watchlist
-  function isInWatchlist(ticker: string) {
-    return savedWatchlist.some(
-      (item) => item.ticker.toUpperCase() === ticker.toUpperCase()
-    );
-  }
-
-  // Toggles a stock in or out of the persistent watchlist
-  function handleToggleWatchlist(stockToToggle: Stock) {
-    setSavedWatchlist((prev) => {
-      const exists = prev.some(
-        (item) => item.ticker.toUpperCase() === stockToToggle.ticker.toUpperCase()
-      );
-      if (exists) {
-        return prev.filter(
-          (item) => item.ticker.toUpperCase() !== stockToToggle.ticker.toUpperCase()
-        );
-      }
-      return [stockToToggle, ...prev];
-    });
-  }
-
   // Helper to check if a ticker is currently selected for comparison
   function isInCompare(ticker: string) {
     return compareStocks.some(
       (item) => item.ticker.toUpperCase() === ticker.toUpperCase()
-    );
-  }
-
-  // Toggles a stock in or out of the 2-stock comparison tray
-  function handleToggleCompare(stockToToggle: Stock) {
-    setCompareStocks((prev) => {
-      const exists = prev.some(
-        (item) => item.ticker.toUpperCase() === stockToToggle.ticker.toUpperCase()
-      );
-      if (exists) {
-        return prev.filter(
-          (item) => item.ticker.toUpperCase() !== stockToToggle.ticker.toUpperCase()
-        );
-      }
-      // Cap selection at 2 stocks
-      if (prev.length >= 2) return prev;
-      return [...prev, stockToToggle];
-    });
-  }
-
-  // Checks if a ticker is already in the user's portfolio
-  function isInPortfolio(ticker: string) {
-    return portfolioHoldings.some(
-      (item) => item.stock.ticker.toUpperCase() === ticker.toUpperCase()
-    );
-  }
-
-  // Adds a new holding or replaces an existing holding with the same ticker
-  function handleAddHolding(newHolding: PortfolioHolding) {
-    setPortfolioHoldings((prev) => {
-      const filtered = prev.filter(
-        (item) =>
-          item.stock.ticker.toUpperCase() !== newHolding.stock.ticker.toUpperCase()
-      );
-      return [newHolding, ...filtered];
-    });
-  }
-
-  // Updates amount, dividends, or custom purification % for an existing holding
-  function handleUpdateHolding(
-    ticker: string,
-    updates: {
-      amount: number;
-      annualDividends?: number;
-      customNonCompliantPct?: number;
-    }
-  ) {
-    setPortfolioHoldings((prev) =>
-      prev.map((item) =>
-        item.stock.ticker.toUpperCase() === ticker.toUpperCase()
-          ? { ...item, ...updates }
-          : item
-      )
-    );
-  }
-
-  // Removes a holding from the portfolio by ticker
-  function handleRemoveHolding(ticker: string) {
-    setPortfolioHoldings((prev) =>
-      prev.filter(
-        (item) => item.stock.ticker.toUpperCase() !== ticker.toUpperCase()
-      )
     );
   }
 
@@ -550,33 +397,6 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
           <p className="mt-2 text-sm text-slate-400 sm:text-base">
             {t.appSubtitle}
           </p>
-        </div>
-
-        {/* Compact segmented language toggle (EN | ไทย | العربية) */}
-        <div
-          role="group"
-          aria-label={t.languageLabel}
-          dir="ltr"
-          className="inline-flex shrink-0 self-start rounded-lg border border-slate-800 bg-slate-900/80 p-1"
-        >
-          {LOCALE_OPTIONS.map((opt) => {
-            const isActive = locale === opt.code;
-            return (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => setLocale(opt.code)}
-                aria-pressed={isActive}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  isActive
-                    ? "bg-emerald-500/20 text-emerald-300 shadow-sm ring-1 ring-emerald-500/40"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
         </div>
       </header>
 
@@ -756,15 +576,14 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-300">
               {t.shariahStandardTitle}
             </span>
-            {/* High-trust trigger badge to open the Shariah Guide & Fiqh Evidence modal */}
-            <button
-              type="button"
-              onClick={() => setShowShariahGuide(true)}
+            {/* High-trust trigger badge linking to the dedicated Shariah Guide page */}
+            <Link
+              href="/shariah-guide"
               className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 transition hover:border-emerald-400/60 hover:bg-emerald-500/20"
             >
               <span aria-hidden="true">📖</span>
               <span>{t.shariahGuideButton}</span>
-            </button>
+            </Link>
           </div>
           <p className="mt-0.5 text-xs text-slate-400">{t.shariahStandardDesc}</p>
         </div>
@@ -845,15 +664,14 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
             );
           })}
 
-          {/* Prominent Zakat Calculator trigger button next to Watchlist & Portfolio */}
-          <button
-            type="button"
-            onClick={() => setShowZakatModal(true)}
+          {/* Prominent Zakat Calculator link next to Watchlist & Portfolio */}
+          <Link
+            href="/zakat"
             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:border-amber-400/60 hover:bg-amber-500/20"
           >
             <span aria-hidden="true">🕌</span>
             <span>{t.zakatButton}</span>
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -911,11 +729,13 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 key={stock.ticker}
                 role="button"
                 tabIndex={0}
-                onClick={() => setSelectedStock(stock)}
+                onClick={() =>
+                  router.push(`/stock/${encodeURIComponent(stock.ticker)}`)
+                }
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    setSelectedStock(stock);
+                    router.push(`/stock/${encodeURIComponent(stock.ticker)}`);
                   }
                 }}
                 className="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/70 p-6 text-start transition hover:border-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
@@ -1336,88 +1156,13 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
         </div>
       )}
 
-      {/* Floating bottom comparison bar (shown when 1 or 2 stocks are selected) */}
-      {compareStocks.length > 0 && (
-        <div className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-2xl border border-slate-700/80 bg-slate-950/95 px-4 py-3 shadow-2xl backdrop-blur-md">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs sm:text-sm">
-              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
-                {t.compareBarBadge}
-              </span>
-              <span className="font-semibold text-white">
-                {compareStocks.length === 2 ? (
-                  <span dir="ltr" className="inline-block font-mono">
-                    {compareStocks[0].ticker} vs {compareStocks[1].ticker}
-                  </span>
-                ) : (
-                  <>
-                    <span dir="ltr" className="inline-block font-mono">
-                      {compareStocks[0].ticker}
-                    </span>{" "}
-                    · {t.compareBarSelectMore}
-                  </>
-                )}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setCompareStocks([]);
-                  setShowCompareModal(false);
-                }}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
-              >
-                {t.compareBarClear}
-              </button>
-              <button
-                type="button"
-                disabled={compareStocks.length < 2}
-                onClick={() => setShowCompareModal(true)}
-                className="rounded-lg border border-emerald-500/50 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {t.compareBarCompareNow}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Side-by-Side Comparison Modal */}
-      {showCompareModal && compareStocks.length === 2 && (
-        <CompareModal
-          stocks={[compareStocks[0], compareStocks[1]]}
-          standard={shariahStandard}
-          locale={locale}
-          onClose={() => setShowCompareModal(false)}
-        />
-      )}
-
-      {/* Shariah Methodology & Fiqh Evidence Guide Modal */}
-      {showShariahGuide && (
-        <ShariahGuideModal
-          locale={locale}
-          onClose={() => setShowShariahGuide(false)}
-        />
-      )}
-
-      {/* AAOIFI Standard 35 Zakat Calculator Modal */}
-      {showZakatModal && (
-        <ZakatCalculatorModal
-          locale={locale}
-          portfolioHoldings={portfolioHoldings}
-          onClose={() => setShowZakatModal(false)}
-        />
-      )}
-
       {/* v4.0 Market Validation & Feature Vote Card */}
       <FeatureVoteCard locale={locale} />
 
       {/* AAOIFI Standard 21 Methodology & Disclaimer Footer */}
       <MethodologyFooter
         locale={locale}
-        onOpenGuide={() => setShowShariahGuide(true)}
+        onOpenGuide={() => router.push("/shariah-guide")}
       />
     </div>
   );

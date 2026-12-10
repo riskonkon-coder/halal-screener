@@ -7,14 +7,17 @@ type GuideTab = "principles" | "standards" | "purification" | "transparency";
 
 interface ShariahGuideModalProps {
   locale: Locale;
-  onClose: () => void;
+  onClose?: () => void;
+  mode?: "modal" | "page";
 }
 
 export default function ShariahGuideModal({
   locale,
   onClose,
+  mode = "modal",
 }: ShariahGuideModalProps) {
-  // Active educational tab inside the modal
+  const isPage = mode === "page";
+  // Active educational tab inside the modal or page
   const [activeTab, setActiveTab] = useState<GuideTab>("principles");
 
   const guide = TRANSLATIONS[locale].shariahGuide;
@@ -22,12 +25,13 @@ export default function ShariahGuideModal({
 
   // Allow closing the modal with the Escape key
   useEffect(() => {
+    if (isPage || !onClose) return;
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onClose?.();
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [isPage, onClose]);
 
   const tabItems: { id: GuideTab; label: string }[] = [
     { id: "principles", label: guide.tabs.principles },
@@ -39,33 +43,43 @@ export default function ShariahGuideModal({
   return (
     <div
       dir={isRtl ? "rtl" : "ltr"}
-      role="dialog"
-      aria-modal="true"
+      role={isPage ? undefined : "dialog"}
+      aria-modal={isPage ? undefined : true}
       aria-label={guide.modalTitle}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      onClick={isPage ? undefined : onClose}
+      className={
+        isPage
+          ? "mx-auto w-full max-w-4xl px-4 py-8 sm:px-6"
+          : "fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      }
     >
-      {/* Modal panel — stopPropagation prevents backdrop click from firing inside */}
+      {/* Modal or page panel */}
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl"
+        onClick={isPage ? undefined : (e) => e.stopPropagation()}
+        className={
+          isPage
+            ? "flex w-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-xl"
+            : "flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl"
+        }
       >
-        {/* Sticky modal header */}
+        {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-800 px-5 py-4 sm:px-6">
           <div>
-            <h2 className="text-base font-bold text-white sm:text-lg">
+            <h1 className="text-lg font-bold text-white sm:text-xl">
               {guide.modalTitle}
-            </h2>
+            </h1>
             <p className="mt-1 text-xs text-slate-400">{guide.modalSubtitle}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={guide.closeAria}
-            className="shrink-0 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition hover:border-slate-700 hover:text-white"
-          >
-            ✕
-          </button>
+          {!isPage && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={guide.closeAria}
+              className="shrink-0 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition hover:border-slate-700 hover:text-white"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* 4-Tab navigation bar */}
