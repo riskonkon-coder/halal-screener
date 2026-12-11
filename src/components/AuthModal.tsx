@@ -7,6 +7,9 @@ import {
   getSupabaseConfigError,
 } from "@/lib/supabaseClient";
 
+// Temporarily disable Magic Link / OTP until a custom sending domain is verified in Resend
+const ENABLE_MAGIC_LINK_OTP = false;
+
 interface AuthModalProps {
   locale: Locale;
   onClose: () => void;
@@ -156,7 +159,10 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
     return rawMessage;
   }
 
-  const [mode, setMode] = useState<AuthMode>("magic");
+  // Default to password mode while Magic Link / OTP is disabled
+  const [mode, setMode] = useState<AuthMode>(
+    ENABLE_MAGIC_LINK_OTP ? "magic" : "password"
+  );
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -316,42 +322,44 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
           </div>
         ) : (
           <>
-            {/* Auth method tabs */}
-            <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("magic");
-                  setError(null);
-                  setMessage(null);
-                }}
-                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
-                  mode === "magic"
-                    ? "bg-emerald-500 text-slate-950"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                {copy.magicTab}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("password");
-                  setError(null);
-                  setMessage(null);
-                }}
-                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
-                  mode === "password"
-                    ? "bg-emerald-500 text-slate-950"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                {copy.passwordTab}
-              </button>
-            </div>
+            {/* Auth method tabs (hidden while Magic Link / OTP is disabled) */}
+            {ENABLE_MAGIC_LINK_OTP && (
+              <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("magic");
+                    setError(null);
+                    setMessage(null);
+                  }}
+                  className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                    mode === "magic"
+                      ? "bg-emerald-500 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {copy.magicTab}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("password");
+                    setError(null);
+                    setMessage(null);
+                  }}
+                  className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                    mode === "password"
+                      ? "bg-emerald-500 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {copy.passwordTab}
+                </button>
+              </div>
+            )}
 
             {/* Magic Link / OTP flow */}
-            {mode === "magic" ? (
+            {ENABLE_MAGIC_LINK_OTP && mode === "magic" ? (
               <div className="mt-4 space-y-4">
                 <form onSubmit={handleSendMagicLink} className="space-y-3">
                   <div>
