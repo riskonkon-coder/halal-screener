@@ -35,6 +35,11 @@ export function getSupabaseConfigError(): string | null {
     return "Supabase env vars still contain placeholder values. Please set your real project URL and publishable/anon key in .env.local.";
   }
 
+  // Block secret/service_role keys from ever being used in the browser
+  if (anonKey.startsWith("sb_secret_") || anonKey.includes("service_role")) {
+    return "Forbidden: NEXT_PUBLIC_SUPABASE_ANON_KEY must be a public/publishable key, not a secret or service_role key.";
+  }
+
   try {
     new URL(url);
   } catch {
