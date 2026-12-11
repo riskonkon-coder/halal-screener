@@ -2,7 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import type { Locale } from "@/lib/i18n";
-import { getSupabaseBrowserClient } from "@/lib/supabaseClient";
+import {
+  getSupabaseBrowserClient,
+  getSupabaseConfigError,
+} from "@/lib/supabaseClient";
 
 interface AuthModalProps {
   locale: Locale;
@@ -35,6 +38,7 @@ const AUTH_COPY: Record<
     signUpSuccess: string;
     guestNote: string;
     notConfigured: string;
+    networkError: string;
     close: string;
   }
 > = {
@@ -65,6 +69,8 @@ const AUTH_COPY: Record<
       "Your existing local data will be safely migrated to the cloud on first sign-in.",
     notConfigured:
       "Cloud sync is not configured yet (missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY). Guest mode continues to work locally.",
+    networkError:
+      "Unable to reach the authentication server (Failed to fetch). Please check your internet connection, disable ad-blockers for this site, or verify NEXT_PUBLIC_SUPABASE_URL.",
     close: "Close",
   },
   th: {
@@ -94,6 +100,8 @@ const AUTH_COPY: Record<
       "ข้อมูลพอร์ตที่บันทึกไว้ในเครื่องจะถูกย้ายขึ้นคลาวด์ให้อัตโนมัติเมื่อเข้าสู่ระบบครั้งแรก",
     notConfigured:
       "ยังไม่ได้ตั้งค่าคลาวด์ (ไม่พบ NEXT_PUBLIC_SUPABASE_URL หรือ NEXT_PUBLIC_SUPABASE_ANON_KEY) คุณยังใช้งานแบบ Guest ในเครื่องได้ตามปกติ",
+    networkError:
+      "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ยืนยันตัวตนได้ (Failed to fetch) กรุณาตรวจสอบอินเทอร์เน็ต ปิด Ad-blocker ชั่วคราว หรือตรวจสอบค่า NEXT_PUBLIC_SUPABASE_URL",
     close: "ปิด",
   },
   ar: {
@@ -123,6 +131,8 @@ const AUTH_COPY: Record<
       "سيتم نقل بياناتك المحلية بأمان إلى السحابة تلقائياً عند أول تسجيل دخول.",
     notConfigured:
       "المزامنة السحابية غير مُعدّة بعد. يمكنك الاستمرار في استخدام وضع الضيف محلياً.",
+    networkError:
+      "تعذّر الاتصال بخادم المصادقة (Failed to fetch). يرجى التحقق من اتصالك بالإنترنت أو تعطيل مانع الإعلانات أو مراجعة NEXT_PUBLIC_SUPABASE_URL.",
     close: "إغلاق",
   },
 };
@@ -131,6 +141,20 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
   const copy = AUTH_COPY[locale];
   const isRtl = locale === "ar";
   const supabase = getSupabaseBrowserClient();
+  const configError = getSupabaseConfigError();
+
+  // Convert raw network/fetch failures into a clear, localized message
+  function formatAuthError(rawMessage: string): string {
+    const lower = rawMessage.toLowerCase();
+    if (
+      lower.includes("failed to fetch") ||
+      lower.includes("networkerror") ||
+      lower.includes("load failed")
+    ) {
+      return copy.networkError;
+    }
+    return rawMessage;
+  }
 
   const [mode, setMode] = useState<AuthMode>("magic");
   const [isSignUp, setIsSignUp] = useState(false);
@@ -157,13 +181,17 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
         options: { emailRedirectTo: redirectUrl },
       });
       if (authError) {
-        setError(authError.message);
+        setError(formatAuthError(authError.message));
       } else {
         setOtpSent(true);
         setMessage(copy.magicSent);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication error");
+      setError(
+        formatAuthError(
+          err instanceof Error ? err.message : "Authentication error"
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -183,12 +211,16 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
         type: "email",
       });
       if (verifyError) {
-        setError(verifyError.message);
+        setError(formatAuthError(verifyError.message));
       } else {
         onClose();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Verification failed");
+      setError(
+        formatAuthError(
+          err instanceof Error ? err.message : "Verification failed"
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -209,7 +241,7 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
           password,
         });
         if (signUpError) {
-          setError(signUpError.message);
+          setError(formatAuthError(signUpError.message));
         } else if (data.session) {
           onClose();
         } else {
@@ -221,13 +253,17 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
           password,
         });
         if (signInError) {
-          setError(signInError.message);
+          setError(formatAuthError(signInError.message));
         } else {
           onClose();
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication error");
+      setError(
+        formatAuthError(
+          err instanceof Error ? err.message : "Authentication error"
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -268,10 +304,15 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
           </button>
         </div>
 
-        {/* Missing env vars fallback */}
+        {/* Missing or malformed env vars fallback */}
         {!supabase ? (
-          <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200">
-            {copy.notConfigured}
+          <div className="mt-5 space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200">
+            <p>{copy.notConfigured}</p>
+            {configError && (
+              <p className="font-mono text-[11px] text-amber-300/90">
+                {configError}
+              </p>
+            )}
           </div>
         ) : (
           <>
