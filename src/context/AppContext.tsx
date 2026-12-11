@@ -5,9 +5,11 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import type { User } from "@supabase/supabase-js";
 import type { Stock } from "@/data/stocks";
 import type { ShariahStandard } from "@/lib/shariah";
 import type { Locale } from "@/lib/i18n";
@@ -25,7 +27,19 @@ import {
   type ZakatSyncPayload,
 } from "@/lib/portfolio";
 import CompareModal from "@/components/CompareModal";
+import AuthModal from "@/components/AuthModal";
 import { TRANSLATIONS } from "@/lib/i18n";
+import { getSupabaseBrowserClient } from "@/lib/supabaseClient";
+
+export type CloudSyncStatus = "idle" | "syncing" | "synced" | "error";
+
+interface CloudPortfolioRow {
+  user_id: string;
+  transactions: PortfolioTransaction[] | null;
+  holdings: PortfolioHolding[] | null;
+  watchlist: Stock[] | null;
+  zakat_history: ZakatPaymentRecord[] | null;
+}
 
 // Storage keys shared across all routes
 const WATCHLIST_STORAGE_KEY = "halal-screener-watchlist";
@@ -71,6 +85,12 @@ interface AppContextValue {
   clearCompare: () => void;
   openCompareModal: () => void;
   isHydrated: boolean;
+  // Optional Supabase Auth + Cloud Sync state
+  user: User | null;
+  authLoading: boolean;
+  syncStatus: CloudSyncStatus;
+  openAuthModal: () => void;
+  signOut: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -91,7 +111,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
     useState<ZakatSyncPayload | null>(null);
   const [compareStocks, setCompareStocks] = useState<Stock[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>("idle");
+
+  // Track which user ID has completed initial cloud fetch/merge
+  const cloudLoadedForUserRef = useRef<string | null>(null);
+  // Skip the first debounced save right after loading cloud data into state
+  const skipNextSaveRef = useRef(false);
+  // Keep latest local state in a ref so initial login merge reads fresh values
+  const latestLocalDataRef = useRef({
+    transactions,
+    portfolioHoldings,
+    savedWatchlist,
+    zakatHistory,
+  });
+
+  useEffect(() => {
+    latestLocalDataRef.current = {
+      transactions,
+      portfolioHoldings,
+      savedWatchlist,
+      zakatHistory,
+    };
+  }, [transactions, portfolioHoldings, savedWatchlist, zakatHistory]);
 
   // Hydrate persisted preferences from localStorage on client mount
   useEffect(() => {
@@ -365,6 +410,195 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setShowCompareModal(false);
   }, []);
 
+  // Listen for Supabase auth session changes (stays inactive if env vars are missing)
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!isMounted) return;
+      setUser(data.session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!isMounted) return;
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      if (!nextUser) {
+        cloudLoadedForUserRef.current = null;
+        setSyncStatus("idle");
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // On sign-in: fetch cloud row, or migrate local guest data if cloud is empty
+  useEffect(() => {
+    if (!isHydrated || !user) return;
+    if (cloudLoadedForUserRef.current === user.id) return;
+
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    let cancelled = false;
+
+    async function loadOrMigrateCloudData(userId: string) {
+      setSyncStatus("syncing");
+      try {
+        const { data, error } = await supabase!
+          .from("user_portfolio_data")
+          .select("user_id, transactions, holdings, watchlist, zakat_history")
+          .eq("user_id", userId)
+          .maybeSingle<CloudPortfolioRow>();
+
+        if (cancelled) return;
+        if (error) {
+          setSyncStatus("error");
+          return;
+        }
+
+        const cloudTx = Array.isArray(data?.transactions)
+          ? data.transactions
+          : [];
+        const cloudHoldings = Array.isArray(data?.holdings)
+          ? data.holdings
+          : [];
+        const cloudWatchlist = Array.isArray(data?.watchlist)
+          ? data.watchlist
+          : [];
+        const cloudZakat = Array.isArray(data?.zakat_history)
+          ? data.zakat_history
+          : [];
+
+        const cloudHasData =
+          cloudTx.length > 0 ||
+          cloudHoldings.length > 0 ||
+          cloudWatchlist.length > 0 ||
+          cloudZakat.length > 0;
+
+        if (cloudHasData) {
+          // Load existing cloud state without echoing an immediate save back
+          skipNextSaveRef.current = true;
+          setTransactions(cloudTx);
+          setPortfolioHoldings(cloudHoldings);
+          setSavedWatchlist(cloudWatchlist);
+          setZakatHistory(cloudZakat);
+          cloudLoadedForUserRef.current = userId;
+          setSyncStatus("synced");
+          return;
+        }
+
+        // Cloud is empty: migrate any existing local guest data to Supabase
+        const local = latestLocalDataRef.current;
+        const localHasData =
+          local.transactions.length > 0 ||
+          local.portfolioHoldings.length > 0 ||
+          local.savedWatchlist.length > 0 ||
+          local.zakatHistory.length > 0;
+
+        if (localHasData) {
+          const { error: upsertError } = await supabase!
+            .from("user_portfolio_data")
+            .upsert(
+              {
+                user_id: userId,
+                transactions: local.transactions,
+                holdings: local.portfolioHoldings,
+                watchlist: local.savedWatchlist,
+                zakat_history: local.zakatHistory,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: "user_id" }
+            );
+          if (cancelled) return;
+          if (upsertError) {
+            setSyncStatus("error");
+            return;
+          }
+        }
+
+        cloudLoadedForUserRef.current = userId;
+        setSyncStatus("synced");
+      } catch {
+        if (!cancelled) setSyncStatus("error");
+      }
+    }
+
+    loadOrMigrateCloudData(user.id);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isHydrated, user]);
+
+  // Debounced auto-save (900ms) to Supabase whenever signed-in user edits data
+  useEffect(() => {
+    if (!isHydrated || !user) return;
+    if (cloudLoadedForUserRef.current !== user.id) return;
+
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
+    }
+
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    setSyncStatus("syncing");
+    const timer = window.setTimeout(async () => {
+      try {
+        const { error } = await supabase.from("user_portfolio_data").upsert(
+          {
+            user_id: user.id,
+            transactions,
+            holdings: portfolioHoldings,
+            watchlist: savedWatchlist,
+            zakat_history: zakatHistory,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" }
+        );
+        setSyncStatus(error ? "error" : "synced");
+      } catch {
+        setSyncStatus("error");
+      }
+    }, 900);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    isHydrated,
+    user,
+    transactions,
+    portfolioHoldings,
+    savedWatchlist,
+    zakatHistory,
+  ]);
+
+  const openAuthModal = useCallback(() => {
+    setShowAuthModal(true);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    cloudLoadedForUserRef.current = null;
+    setUser(null);
+    setSyncStatus("idle");
+  }, []);
+
   const openCompareModal = useCallback(() => {
     setShowCompareModal(true);
   }, []);
@@ -405,6 +639,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         clearCompare,
         openCompareModal,
         isHydrated,
+        user,
+        authLoading,
+        syncStatus,
+        openAuthModal,
+        signOut,
       }}
     >
       {children}
@@ -469,6 +708,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           locale={locale}
           onClose={() => setShowCompareModal(false)}
         />
+      )}
+
+      {/* Optional Supabase Auth Modal */}
+      {showAuthModal && (
+        <AuthModal locale={locale} onClose={() => setShowAuthModal(false)} />
       )}
     </AppContext.Provider>
   );

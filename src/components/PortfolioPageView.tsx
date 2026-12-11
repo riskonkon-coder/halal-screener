@@ -25,6 +25,9 @@ const PORTFOLIO_PAGE_COPY: Record<
     moveToPortfolio: string;
     removeWatchlist: string;
     openZakat: string;
+    guestSyncTitle: string;
+    guestSyncDesc: string;
+    guestSyncCta: string;
   }
 > = {
   en: {
@@ -37,6 +40,10 @@ const PORTFOLIO_PAGE_COPY: Record<
     moveToPortfolio: "+ Move to Portfolio",
     removeWatchlist: "Remove",
     openZakat: "Calculate Stock Zakat →",
+    guestSyncTitle: "Guest Mode — Saved locally in this browser",
+    guestSyncDesc:
+      "Sign in (optional) to back up and sync your portfolio, watchlist, and Zakat history across devices.",
+    guestSyncCta: "Sign In to Sync",
   },
   th: {
     portfolioTab: "พอร์ตโฟลิโอ",
@@ -48,6 +55,10 @@ const PORTFOLIO_PAGE_COPY: Record<
     moveToPortfolio: "+ เพิ่มเข้าพอร์ต",
     removeWatchlist: "ลบออก",
     openZakat: "คำนวณซะกาตหุ้นในพอร์ต →",
+    guestSyncTitle: "โหมด Guest — บันทึกไว้ในเบราว์เซอร์นี้เท่านั้น",
+    guestSyncDesc:
+      "เข้าสู่ระบบ (ไม่บังคับ) เพื่อสำรองและซิงค์พอร์ต รายการโปรด และประวัติซะกาตข้ามอุปกรณ์",
+    guestSyncCta: "เข้าสู่ระบบเพื่อซิงค์",
   },
   ar: {
     portfolioTab: "المحفظة",
@@ -59,6 +70,10 @@ const PORTFOLIO_PAGE_COPY: Record<
     moveToPortfolio: "+ نقل إلى المحفظة",
     removeWatchlist: "إزالة",
     openZakat: "احسب زكاة الأسهم →",
+    guestSyncTitle: "وضع الضيف — محفوظ محلياً في هذا المتصفح",
+    guestSyncDesc:
+      "سجّل الدخول (اختياري) لنسخ محفظتك وقائمة المراقبة وسجل الزكاة احتياطياً ومزامنتها عبر أجهزتك.",
+    guestSyncCta: "تسجيل الدخول للمزامنة",
   },
 };
 
@@ -91,6 +106,9 @@ export default function PortfolioPageView() {
     deleteZakatPayment,
     importZakatHistory,
     setZakatSyncPayload,
+    user,
+    authLoading,
+    openAuthModal,
   } = useAppContext();
 
   const t = TRANSLATIONS[locale];
@@ -140,6 +158,27 @@ export default function PortfolioPageView() {
           {copy.openZakat}
         </Link>
       </div>
+
+      {/* Subtle Guest Cloud-Sync Prompt Banner */}
+      {!authLoading && !user && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/90 bg-slate-900/50 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-200">
+              ☁️ {copy.guestSyncTitle}
+            </p>
+            <p className="mt-0.5 text-xs text-slate-400">
+              {copy.guestSyncDesc}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openAuthModal}
+            className="shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+          >
+            {copy.guestSyncCta}
+          </button>
+        </div>
+      )}
 
       {/* Top-Level Tabs: Strictly Separate Owned Portfolio vs Watchlist */}
       <div
