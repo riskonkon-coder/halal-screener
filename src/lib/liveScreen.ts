@@ -157,6 +157,99 @@ async function fetchStandardFreeCashFlow(ticker: string): Promise<number | undef
   return undefined;
 }
 
+// Helper: safely divides a balance-sheet value by total assets and returns a percentage, or undefined if unavailable
+function toTotalAssetsPct(
+  amount: number | undefined,
+  totalAssets: number | undefined
+): number | undefined {
+  if (
+    amount === undefined ||
+    !Number.isFinite(amount) ||
+    totalAssets === undefined ||
+    !Number.isFinite(totalAssets) ||
+    totalAssets <= 0
+  ) {
+    return undefined;
+  }
+  return Number(((amount / totalAssets) * 100).toFixed(2));
+}
+
+// Helper: extracts latest Total Assets & Accounts Receivable from fundamentalsTimeSeries balance-sheet entries
+function extractBalanceSheetFromSeries(entries: unknown): {
+  totalAssets?: number;
+  accountsReceivable?: number;
+} {
+  if (!Array.isArray(entries)) return {};
+
+  let totalAssets: number | undefined;
+  let accountsReceivable: number | undefined;
+
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i] as Record<string, unknown> | null;
+    if (!entry) continue;
+
+    if (
+      totalAssets === undefined &&
+      typeof entry.totalAssets === "number" &&
+      Number.isFinite(entry.totalAssets) &&
+      entry.totalAssets > 0
+    ) {
+      totalAssets = entry.totalAssets;
+    }
+
+    if (accountsReceivable === undefined) {
+      const rawRec =
+        entry.accountsReceivable ??
+        entry.receivables ??
+        entry.grossAccountsReceivable;
+      if (typeof rawRec === "number" && Number.isFinite(rawRec) && rawRec >= 0) {
+        accountsReceivable = rawRec;
+      }
+    }
+
+    if (totalAssets !== undefined && accountsReceivable !== undefined) break;
+  }
+
+  return { totalAssets, accountsReceivable };
+}
+
+// Helper: fetches Total Assets & Accounts Receivable from quarterly/annual balance-sheet time series
+async function fetchBalanceSheetMetrics(ticker: string): Promise<{
+  totalAssets?: number;
+  accountsReceivable?: number;
+}> {
+  const period1 = new Date(Date.now() - 2 * 365 * 24 * 60 * 60 * 1000);
+  let totalAssets: number | undefined;
+  let accountsReceivable: number | undefined;
+
+  for (const type of ["quarterly", "annual"] as const) {
+    try {
+      const series = await yahooFinance.fundamentalsTimeSeries(ticker, {
+        period1,
+        type,
+        module: "balance-sheet",
+      });
+      const extracted = extractBalanceSheetFromSeries(series);
+      if (totalAssets === undefined && extracted.totalAssets !== undefined) {
+        totalAssets = extracted.totalAssets;
+      }
+      if (
+        accountsReceivable === undefined &&
+        extracted.accountsReceivable !== undefined
+      ) {
+        accountsReceivable = extracted.accountsReceivable;
+      }
+      if (totalAssets !== undefined && accountsReceivable !== undefined) {
+        break;
+      }
+    } catch {
+      // Ignore balance-sheet lookup failures and fall back to quoteSummary modules
+    }
+  }
+
+  return { totalAssets, accountsReceivable };
+}
+
 // Allowed ticker symbol format (e.g. AAPL, PTT.BK, BRK-B, ^GSPC, GC=F)
 export const TICKER_REGEX = /^[A-Z0-9.^=-]{1,15}$/;
 
@@ -172,8 +265,8 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
   }
 
   try {
-    // 1. Fetch company profile, market cap, key statistics, financial ratios, annual income history, and standard FCF
-    const [summary, standardFreeCashFlow] = await Promise.all([
+    // 1. Fetch company profile, market cap, key statistics, financial ratios, annual income history, standard FCF, and balance sheet
+    const [summary, standardFreeCashFlow, seriesBalanceSheet] = await Promise.all([
       yahooFinance.quoteSummary(ticker, {
         modules: [
           "assetProfile",
@@ -182,9 +275,12 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
           "financialData",
           "price",
           "incomeStatementHistory",
+          "balanceSheetHistoryQuarterly",
+          "balanceSheetHistory",
         ],
       }),
       fetchStandardFreeCashFlow(ticker),
+      fetchBalanceSheetMetrics(ticker),
     ]);
 
     const profile = summary.assetProfile;
@@ -193,6 +289,11 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
     const financial = summary.financialData;
     const price = summary.price;
     const incomeHistory = summary.incomeStatementHistory?.incomeStatementHistory;
+    const quarterlyStatements =
+      summary.balanceSheetHistoryQuarterly?.balanceSheetStatements ?? [];
+    const annualStatements =
+      summary.balanceSheetHistory?.balanceSheetStatements ?? [];
+    const latestBalanceSheet = quarterlyStatements[0] ?? annualStatements[0];
 
     if (!profile && !detail && !financial) {
       throw new LiveScreenError(
@@ -231,6 +332,50 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
       financial?.totalDebt !== undefined ? financial.totalDebt * fxRate : undefined;
     const totalCashInMarketCurrency =
       financial?.totalCash !== undefined ? financial.totalCash * fxRate : undefined;
+
+    // Extract real Total Assets & Accounts Receivable (prefer fundamentalsTimeSeries, fallback to quoteSummary balance sheet)
+    const bsRecord = latestBalanceSheet as unknown as
+      | Record<string, unknown>
+      | undefined;
+    const rawTotalAssets =
+      seriesBalanceSheet.totalAssets ??
+      (typeof bsRecord?.totalAssets === "number" &&
+      Number.isFinite(bsRecord.totalAssets) &&
+      bsRecord.totalAssets > 0
+        ? bsRecord.totalAssets
+        : undefined);
+    const rawAccountsReceivable =
+      seriesBalanceSheet.accountsReceivable ??
+      (typeof bsRecord?.netReceivables === "number" &&
+      Number.isFinite(bsRecord.netReceivables) &&
+      bsRecord.netReceivables >= 0
+        ? bsRecord.netReceivables
+        : undefined);
+
+    const totalAssetsInMarketCurrency =
+      rawTotalAssets !== undefined ? rawTotalAssets * fxRate : undefined;
+    const accountsReceivableInMarketCurrency =
+      rawAccountsReceivable !== undefined
+        ? rawAccountsReceivable * fxRate
+        : undefined;
+
+    // FTSE (Assets) ratios — never fabricated; stay undefined (N/A) if Total Assets or inputs are missing
+    const debtToTotalAssetsPct = toTotalAssetsPct(
+      totalDebtInMarketCurrency,
+      totalAssetsInMarketCurrency
+    );
+    const cashAndDepositsToTotalAssetsPct = toTotalAssetsPct(
+      totalCashInMarketCurrency,
+      totalAssetsInMarketCurrency
+    );
+    const receivablesAndCashToTotalAssetsPct =
+      accountsReceivableInMarketCurrency !== undefined &&
+      totalCashInMarketCurrency !== undefined
+        ? toTotalAssetsPct(
+            accountsReceivableInMarketCurrency + totalCashInMarketCurrency,
+            totalAssetsInMarketCurrency
+          )
+        : undefined;
 
     // Show the flagged sector/industry reason when non-compliant, otherwise show the company's industry/sector
     const businessNote = coreBusiness.halal
@@ -297,6 +442,8 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
             ? financial.freeCashflow * fxRate
             : undefined,
       debtToEquityPct: toFiniteNumber(financial?.debtToEquity),
+      totalAssets: totalAssetsInMarketCurrency,
+      accountsReceivable: accountsReceivableInMarketCurrency,
       fiftyTwoWeekLow: toFiniteNumber(detail?.fiftyTwoWeekLow),
       fiftyTwoWeekHigh: toFiniteNumber(detail?.fiftyTwoWeekHigh),
       annualHistory: annualHistory.length > 0 ? annualHistory : undefined,
@@ -312,6 +459,9 @@ export async function fetchLiveStock(rawTicker: string): Promise<Stock> {
       nonCompliantRevenuePct: 0,
       debtToMarketCapPct: toMarketCapPct(totalDebtInMarketCurrency, marketCap),
       interestDepositsToMarketCapPct: toMarketCapPct(totalCashInMarketCurrency, marketCap),
+      debtToTotalAssetsPct,
+      cashAndDepositsToTotalAssetsPct,
+      receivablesAndCashToTotalAssetsPct,
       price: marketPrice,
       currency: marketCurrency,
       changePct,

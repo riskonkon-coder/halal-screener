@@ -172,10 +172,12 @@ function detectBorderlineFlag(
   stock: Stock,
   result: ScreeningResult
 ): EthicalFlag | null {
-  // Only apply to passing stocks under AAOIFI or DJIM (Strict has 0% limits)
+  // Only apply to passing stocks under AAOIFI, DJIM, or FTSE (Strict has 0% limits)
   if (
     result.status !== "Halal" ||
-    (result.standard !== "AAOIFI" && result.standard !== "DJIM")
+    (result.standard !== "AAOIFI" &&
+      result.standard !== "DJIM" &&
+      result.standard !== "FTSE")
   ) {
     return null;
   }
@@ -201,10 +203,11 @@ function detectBorderlineFlag(
   // Check Interest-Bearing Debt (within 5% of limit)
   const debtWarningFloor = maxDebtRatio - DEBT_DEPOSIT_BORDERLINE_MARGIN;
   if (
-    stock.debtToMarketCapPct >= debtWarningFloor &&
-    stock.debtToMarketCapPct < maxDebtRatio
+    result.ratios.debtPct !== null &&
+    result.ratios.debtPct >= debtWarningFloor &&
+    result.ratios.debtPct < maxDebtRatio
   ) {
-    const val = stock.debtToMarketCapPct.toFixed(1);
+    const val = result.ratios.debtPct.toFixed(1);
     nearReasonsEn.push(`Interest Debt (${val}% / <${maxDebtRatio}%)`);
     nearReasonsTh.push(`หนี้ดอกเบี้ย (${val}% / เกณฑ์ <${maxDebtRatio}%)`);
     nearReasonsAr.push(`الدين الربوي (${val}% / الحد <${maxDebtRatio}%)`);

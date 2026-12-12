@@ -266,6 +266,24 @@ export default function ShariahGuideModal({
                   </tbody>
                 </table>
               </div>
+
+              {/* FTSE (Total Assets) methodology note */}
+              <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3.5 text-xs">
+                <p className="font-semibold text-violet-300">
+                  {locale === "th"
+                    ? "มาตรฐาน FTSE (สินทรัพย์รวม / Total Assets — สอดคล้องกับ FTSE Global & SET Shariah)"
+                    : locale === "ar"
+                      ? "معيار FTSE (إجمالي الأصول — متوافق مع FTSE Global و SET Shariah)"
+                      : "FTSE (Total Assets — aligned with FTSE Global & SET Shariah)"}
+                </p>
+                <p className="mt-1 leading-relaxed text-slate-300">
+                  {locale === "th"
+                    ? "ใช้สินทรัพย์รวม (Total Assets) จากงบดุลเป็นตัวหารแทนมูลค่าตลาด เพื่อลดความผันผวนจากราคาหุ้น: หนี้ที่มีดอกเบี้ย / สินทรัพย์รวม < 33.33%, เงินสดและเงินฝากดอกเบี้ย / สินทรัพย์รวม < 33.33%, (ลูกหนี้การค้า + เงินสด) / สินทรัพย์รวม < 50% และรายได้ไม่สอดคล้อง < 5%"
+                    : locale === "ar"
+                      ? "يستخدم إجمالي الأصول من الميزانية العمومية كمقام بدلاً من القيمة السوقية لتقليل تقلبات السوق: الديون الربوية / إجمالي الأصول < 33.33%، النقد والودائع الربوية / إجمالي الأصول < 33.33%، (الذمم المدينة + النقد) / إجمالي الأصول < 50%، والإيرادات غير المتوافقة < 5%."
+                      : "Uses balance-sheet Total Assets as the denominator instead of Market Cap to reduce market-price volatility: Interest-bearing Debt / Total Assets < 33.33%, Cash & Interest-bearing Deposits / Total Assets < 33.33%, (Accounts Receivable + Cash) / Total Assets < 50%, and Non-Compliant Revenue < 5%."}
+                </p>
+              </div>
             </div>
           )}
 

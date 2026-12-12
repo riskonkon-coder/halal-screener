@@ -464,11 +464,19 @@ export default function BulkScreener() {
           <div
             role="group"
             aria-label={t.standardLabel}
-            className="inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1"
+            className="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1 sm:inline-flex sm:flex-wrap"
           >
             {SHARIAH_STANDARD_LIST.map((std) => {
               const cfg = SHARIAH_STANDARDS[std];
               const active = shariahStandard === std;
+              const stdLabel =
+                std === "FTSE"
+                  ? locale === "th"
+                    ? "FTSE (สินทรัพย์)"
+                    : locale === "ar"
+                      ? "FTSE (الأصول)"
+                      : "FTSE (Assets)"
+                  : cfg.label;
               return (
                 <button
                   key={std}
@@ -480,7 +488,7 @@ export default function BulkScreener() {
                       : "text-slate-300 hover:text-white"
                   }`}
                 >
-                  {cfg.label}
+                  {stdLabel}
                 </button>
               );
             })}
@@ -782,7 +790,9 @@ export default function BulkScreener() {
                               : "text-rose-400"
                           }`}
                         >
-                          {stock.debtToMarketCapPct.toFixed(1)}%
+                          {result!.ratios.debtPct !== null
+                            ? `${result!.ratios.debtPct.toFixed(1)}%`
+                            : "N/A"}
                         </td>
                         <td
                           className={`px-4 py-3.5 font-mono text-xs font-semibold ${
@@ -791,7 +801,9 @@ export default function BulkScreener() {
                               : "text-rose-400"
                           }`}
                         >
-                          {stock.interestDepositsToMarketCapPct.toFixed(1)}%
+                          {result!.ratios.depositPct !== null
+                            ? `${result!.ratios.depositPct.toFixed(1)}%`
+                            : "N/A"}
                         </td>
                         <td className="px-4 py-3.5 text-end">
                           <div className="inline-flex items-center gap-2">
@@ -929,7 +941,9 @@ export default function BulkScreener() {
                             : "text-rose-400"
                         }`}
                       >
-                        {stock.debtToMarketCapPct.toFixed(1)}%
+                        {result!.ratios.debtPct !== null
+                          ? `${result!.ratios.debtPct.toFixed(1)}%`
+                          : "N/A"}
                       </div>
                     </div>
                     <div className="rounded-lg bg-slate-950/80 p-2">
@@ -943,7 +957,9 @@ export default function BulkScreener() {
                             : "text-rose-400"
                         }`}
                       >
-                        {stock.interestDepositsToMarketCapPct.toFixed(1)}%
+                        {result!.ratios.depositPct !== null
+                          ? `${result!.ratios.depositPct.toFixed(1)}%`
+                          : "N/A"}
                       </div>
                     </div>
                   </div>

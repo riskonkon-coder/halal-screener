@@ -176,6 +176,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (
         savedStandard === "AAOIFI" ||
         savedStandard === "DJIM" ||
+        savedStandard === "FTSE" ||
         savedStandard === "STRICT"
       ) {
         setShariahStandard(savedStandard);

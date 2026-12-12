@@ -36,50 +36,75 @@ export default function CompareModal({
   const activeConfig = SHARIAH_STANDARDS[standard];
 
   // Determine which stock has the strictly lower (safer) debt and deposits ratio
+  const debtA = resultA.ratios.debtPct;
+  const debtB = resultB.ratios.debtPct;
   const lowerDebt: "A" | "B" | null =
-    stockA.debtToMarketCapPct < stockB.debtToMarketCapPct
-      ? "A"
-      : stockB.debtToMarketCapPct < stockA.debtToMarketCapPct
-        ? "B"
-        : null;
+    debtA !== null && debtB !== null
+      ? debtA < debtB
+        ? "A"
+        : debtB < debtA
+          ? "B"
+          : null
+      : null;
 
+  const depA = resultA.ratios.depositPct;
+  const depB = resultB.ratios.depositPct;
   const lowerDeposits: "A" | "B" | null =
-    stockA.interestDepositsToMarketCapPct < stockB.interestDepositsToMarketCapPct
-      ? "A"
-      : stockB.interestDepositsToMarketCapPct <
-          stockA.interestDepositsToMarketCapPct
-        ? "B"
-        : null;
+    depA !== null && depB !== null
+      ? depA < depB
+        ? "A"
+        : depB < depA
+          ? "B"
+          : null
+      : null;
 
   // Structured ratio rows so both columns stay aligned and easy to read
   const ratioRows = [
     {
       label: t.checkNonCompliantRevenue,
       limit: activeConfig.maxNonCompliantRevenue,
-      valA: stockA.nonCompliantRevenuePct,
-      passA: resultA.checks.nonCompliantRevenue,
-      valB: stockB.nonCompliantRevenuePct,
-      passB: resultB.checks.nonCompliantRevenue,
+      valA: stockA.nonCompliantRevenuePct as number | null,
+      passA: resultA.checks.nonCompliantRevenue as boolean | undefined,
+      valB: stockB.nonCompliantRevenuePct as number | null,
+      passB: resultB.checks.nonCompliantRevenue as boolean | undefined,
       saferSide: null as "A" | "B" | null,
     },
     {
       label: t.checkDebtRatio,
       limit: activeConfig.maxDebtRatio,
-      valA: stockA.debtToMarketCapPct,
-      passA: resultA.checks.debtRatio,
-      valB: stockB.debtToMarketCapPct,
-      passB: resultB.checks.debtRatio,
+      valA: debtA,
+      passA: resultA.checks.debtRatio as boolean | undefined,
+      valB: debtB,
+      passB: resultB.checks.debtRatio as boolean | undefined,
       saferSide: lowerDebt,
     },
     {
       label: t.checkDepositRatio,
       limit: activeConfig.maxDepositRatio,
-      valA: stockA.interestDepositsToMarketCapPct,
-      passA: resultA.checks.depositRatio,
-      valB: stockB.interestDepositsToMarketCapPct,
-      passB: resultB.checks.depositRatio,
+      valA: depA,
+      passA: resultA.checks.depositRatio as boolean | undefined,
+      valB: depB,
+      passB: resultB.checks.depositRatio as boolean | undefined,
       saferSide: lowerDeposits,
     },
+    ...(standard === "FTSE"
+      ? [
+          {
+            label:
+              locale === "th"
+                ? "(ลูกหนี้การค้า + เงินสด) / สินทรัพย์รวม"
+                : locale === "ar"
+                  ? "(الذمم المدينة + النقد) / إجمالي الأصول"
+                  : "(Accounts Receivable + Cash) / Total Assets",
+            limit: activeConfig.maxReceivablesAndCashRatio ?? 50,
+            valA: resultA.ratios.receivablesAndCashPct,
+            passA: resultA.checks.receivablesAndCashRatio,
+            valB: resultB.ratios.receivablesAndCashPct,
+            passB: resultB.checks.receivablesAndCashRatio,
+            saferSide: null as "A" | "B" | null,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -285,16 +310,24 @@ export default function CompareModal({
                         </div>
                         <span
                           className={`text-xs font-semibold ${
-                            passed ? "text-emerald-400" : "text-rose-400"
+                            passed === undefined
+                              ? "text-slate-400"
+                              : passed
+                                ? "text-emerald-400"
+                                : "text-rose-400"
                           }`}
                         >
-                          {passed ? t.passLabel : t.failLabel}
+                          {passed === undefined
+                            ? "N/A"
+                            : passed
+                              ? t.passLabel
+                              : t.failLabel}
                         </span>
                       </div>
 
                       <div className="mt-2 flex items-baseline justify-between">
                         <span dir="ltr" className="font-mono text-base font-bold text-white">
-                          {value.toFixed(1)}%
+                          {value !== null ? `${value.toFixed(1)}%` : "N/A"}
                         </span>
                       </div>
 
@@ -302,9 +335,13 @@ export default function CompareModal({
                       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                         <div
                           className={`h-full rounded-full transition-all ${
-                            passed ? "bg-emerald-500" : "bg-rose-500"
+                            passed === undefined
+                              ? "bg-slate-600"
+                              : passed
+                                ? "bg-emerald-500"
+                                : "bg-rose-500"
                           }`}
-                          style={{ width: `${Math.min(value, 100)}%` }}
+                          style={{ width: `${value !== null ? Math.min(value, 100) : 0}%` }}
                         />
                       </div>
                     </div>

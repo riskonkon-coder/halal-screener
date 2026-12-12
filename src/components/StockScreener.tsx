@@ -942,26 +942,43 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                 </p>
               </div>
 
-              {/* Checks 2-4: Financial Ratios with Percentage Bars */}
+              {/* Checks 2-4 (+ FTSE Receivables+Cash): Financial Ratios with Percentage Bars */}
               {[
                 {
                   label: t.checkNonCompliantRevenue,
-                  value: selectedStock.nonCompliantRevenuePct,
+                  value: selectedStock.nonCompliantRevenuePct as number | null,
                   limit: selectedResult.thresholds.maxNonCompliantRevenue,
-                  passed: selectedResult.checks.nonCompliantRevenue,
+                  passed: selectedResult.checks.nonCompliantRevenue as boolean | undefined,
                 },
                 {
                   label: t.checkDebtRatio,
-                  value: selectedStock.debtToMarketCapPct,
+                  value: selectedResult.ratios.debtPct,
                   limit: selectedResult.thresholds.maxDebtRatio,
-                  passed: selectedResult.checks.debtRatio,
+                  passed: selectedResult.checks.debtRatio as boolean | undefined,
                 },
                 {
                   label: t.checkDepositRatio,
-                  value: selectedStock.interestDepositsToMarketCapPct,
+                  value: selectedResult.ratios.depositPct,
                   limit: selectedResult.thresholds.maxDepositRatio,
-                  passed: selectedResult.checks.depositRatio,
+                  passed: selectedResult.checks.depositRatio as boolean | undefined,
                 },
+                ...(shariahStandard === "FTSE"
+                  ? [
+                      {
+                        label:
+                          locale === "th"
+                            ? "(ลูกหนี้การค้า + เงินสด) / สินทรัพย์รวม"
+                            : locale === "ar"
+                              ? "(الذمم المدينة + النقد) / إجمالي الأصول"
+                              : "(Accounts Receivable + Cash) / Total Assets",
+                        value: selectedResult.ratios.receivablesAndCashPct,
+                        limit:
+                          selectedResult.thresholds.maxReceivablesAndCashRatio ??
+                          50,
+                        passed: selectedResult.checks.receivablesAndCashRatio,
+                      },
+                    ]
+                  : []),
               ].map((check) => (
                 <div
                   key={check.label}
@@ -971,10 +988,18 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                     <span className="font-medium text-slate-200">{check.label}</span>
                     <span
                       className={`text-xs font-semibold ${
-                        check.passed ? "text-emerald-400" : "text-rose-400"
+                        check.passed === undefined
+                          ? "text-slate-400"
+                          : check.passed
+                            ? "text-emerald-400"
+                            : "text-rose-400"
                       }`}
                     >
-                      {check.passed ? t.passLabel : t.failLabel}
+                      {check.passed === undefined
+                        ? "N/A"
+                        : check.passed
+                          ? t.passLabel
+                          : t.failLabel}
                     </span>
                   </div>
 
@@ -983,7 +1008,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                     <span>
                       {t.currentLabel}:{" "}
                       <span dir="ltr" className="inline-block">
-                        {check.value.toFixed(1)}%
+                        {check.value !== null ? `${check.value.toFixed(1)}%` : "N/A"}
                       </span>
                     </span>
                     <span>
@@ -1000,7 +1025,9 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                       className={`h-full rounded-full transition-all ${
                         check.passed ? "bg-emerald-500" : "bg-rose-500"
                       }`}
-                      style={{ width: `${Math.min(check.value, 100)}%` }}
+                      style={{
+                        width: `${check.value !== null ? Math.min(check.value, 100) : 0}%`,
+                      }}
                     />
                   </div>
                 </div>

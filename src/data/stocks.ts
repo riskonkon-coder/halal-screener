@@ -16,6 +16,8 @@ export interface StockFinancials {
   dividendYieldPct?: number; // Dividend Yield % (TTM)
   freeCashFlow?: number; // Free Cash Flow (TTM)
   debtToEquityPct?: number; // Debt-to-Equity % (D/E)
+  totalAssets?: number; // Total Assets from latest balance sheet
+  accountsReceivable?: number; // Accounts Receivable / Net Receivables from latest balance sheet
   fiftyTwoWeekLow?: number;
   fiftyTwoWeekHigh?: number;
   annualHistory?: AnnualFinancialPoint[]; // up to 4 most recent years (oldest -> newest)
@@ -32,6 +34,9 @@ export interface Stock {
   nonCompliantRevenuePct: number; // % of revenue from non-compliant sources (0-100)
   debtToMarketCapPct: number; // interest-bearing debt / market cap % (0-100)
   interestDepositsToMarketCapPct: number; // interest-bearing deposits / market cap % (0-100)
+  debtToTotalAssetsPct?: number; // interest-bearing debt / total assets % (FTSE)
+  cashAndDepositsToTotalAssetsPct?: number; // cash & interest-bearing deposits / total assets % (FTSE)
+  receivablesAndCashToTotalAssetsPct?: number; // (accounts receivable + cash) / total assets % (FTSE)
   price?: number; // live market price when fetched from Yahoo Finance
   currency?: string; // currency code for the live price (e.g., "USD", "SAR")
   changePct?: number; // daily percentage change vs. previous close

@@ -402,6 +402,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     standardLabels: {
       AAOIFI: "AAOIFI (<30%)",
       DJIM: "DJIM (<33%)",
+      FTSE: "FTSE (Assets)",
       STRICT: "Strict (0%)",
     },
 
@@ -787,6 +788,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     standardLabels: {
       AAOIFI: "AAOIFI (<30%)",
       DJIM: "DJIM (<33%)",
+      FTSE: "FTSE (สินทรัพย์)",
       STRICT: "เข้มงวด (0%)",
     },
 
@@ -1169,6 +1171,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     standardLabels: {
       AAOIFI: "AAOIFI (<30%)",
       DJIM: "DJIM (<33%)",
+      FTSE: "FTSE (الأصول)",
       STRICT: "متشدد (0%)",
     },
 

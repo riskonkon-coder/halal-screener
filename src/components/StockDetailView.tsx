@@ -104,6 +104,7 @@ const STANDARD_TOOLTIPS: Record<Locale, Record<ShariahStandard, string>> = {
     AAOIFI:
       "หนี้สินและเงินฝากดอกเบี้ย < 30% ของมูลค่าตลาด, รายได้ไม่สอดคล้อง < 5% (ต้องทำตัตฮีร / Purification)",
     DJIM: "หนี้สินและเงินสด/ดอกเบี้ย < 33% ของมูลค่าตลาดเฉลี่ย 24 เดือน, รายได้ไม่สอดคล้อง < 5%",
+    FTSE: "หนี้ที่มีดอกเบี้ย < 33.33%, เงินสด/เงินฝากดอกเบี้ย < 33.33%, (ลูกหนี้การค้า+เงินสด) < 50% ของสินทรัพย์รวม, รายได้ไม่สอดคล้อง < 5%",
     STRICT:
       "ปราศจากหนี้สินดอกเบี้ย เงินฝากดอกเบี้ย และรายได้ที่ไม่สอดคล้องชารีอะห์โดยสิ้นเชิง (0%)",
   },
@@ -111,6 +112,7 @@ const STANDARD_TOOLTIPS: Record<Locale, Record<ShariahStandard, string>> = {
     AAOIFI:
       "Interest-bearing debt & deposits < 30% of market cap, non-compliant revenue < 5% (Purification (Tathir) required).",
     DJIM: "Interest-bearing debt & cash/deposits < 33% of 24-month average market cap, non-compliant revenue < 5%.",
+    FTSE: "Interest-bearing debt < 33.33%, cash & deposits < 33.33%, (receivables + cash) < 50% of Total Assets, non-compliant revenue < 5%.",
     STRICT:
       "Zero interest-bearing debt, zero interest-bearing deposits, and 0% non-compliant revenue.",
   },
@@ -118,6 +120,7 @@ const STANDARD_TOOLTIPS: Record<Locale, Record<ShariahStandard, string>> = {
     AAOIFI:
       "الديون والودائع الربوية أقل من 30% من القيمة السوقية، والإيرادات غير المتوافقة أقل من 5% (مع وجوب التطهير (Purification)).",
     DJIM: "الديون والنقد/الودائع الربوية أقل من 33% من متوسط القيمة السوقية لـ 24 شهراً، والإيرادات غير المتوافقة أقل من 5%.",
+    FTSE: "الديون الربوية < 33.33%، النقد والودائع < 33.33%، (الذمم المدينة + النقد) < 50% من إجمالي الأصول، والإيرادات غير المتوافقة < 5%.",
     STRICT:
       "خلوّ تام (0%) من الديون الربوية والودائع الربوية والإيرادات غير المتوافقة شرعياً.",
   },
@@ -135,6 +138,12 @@ function mergeLiveStock(base: Stock | null, live: Stock): Stock {
     // Override live market price, currency, and Shariah balance-sheet ratios
     debtToMarketCapPct: live.debtToMarketCapPct,
     interestDepositsToMarketCapPct: live.interestDepositsToMarketCapPct,
+    debtToTotalAssetsPct: live.debtToTotalAssetsPct ?? base.debtToTotalAssetsPct,
+    cashAndDepositsToTotalAssetsPct:
+      live.cashAndDepositsToTotalAssetsPct ?? base.cashAndDepositsToTotalAssetsPct,
+    receivablesAndCashToTotalAssetsPct:
+      live.receivablesAndCashToTotalAssetsPct ??
+      base.receivablesAndCashToTotalAssetsPct,
     price: live.price ?? base.price,
     currency: live.currency ?? base.currency,
     changePct: live.changePct ?? base.changePct,
@@ -149,6 +158,9 @@ function mergeLiveStock(base: Stock | null, live: Stock): Stock {
       dividendYieldPct: liveFin?.dividendYieldPct ?? baseFin?.dividendYieldPct,
       freeCashFlow: liveFin?.freeCashFlow ?? baseFin?.freeCashFlow,
       debtToEquityPct: liveFin?.debtToEquityPct ?? baseFin?.debtToEquityPct,
+      totalAssets: liveFin?.totalAssets ?? baseFin?.totalAssets,
+      accountsReceivable:
+        liveFin?.accountsReceivable ?? baseFin?.accountsReceivable,
       fiftyTwoWeekLow: liveFin?.fiftyTwoWeekLow ?? baseFin?.fiftyTwoWeekLow,
       fiftyTwoWeekHigh: liveFin?.fiftyTwoWeekHigh ?? baseFin?.fiftyTwoWeekHigh,
       annualHistory:
@@ -540,12 +552,12 @@ export default function StockDetailView({
                 </form>
               )}
 
-              {/* 3-Standard Summary & Switcher */}
+              {/* 4-Standard Summary & Switcher */}
               <div className="mt-6">
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
                   {copy.allStandardsTitle}
                 </p>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                   {SHARIAH_STANDARD_LIST.map((std: ShariahStandard) => {
                     const stdResult = screenStock(stock, std);
                     const isActive = std === shariahStandard;
@@ -699,7 +711,10 @@ export default function StockDetailView({
                     </span>
                   </div>
                   <p className="mt-2 text-sm font-semibold text-white">
-                    {t.currentLabel}: {stock.debtToMarketCapPct.toFixed(2)}%
+                    {t.currentLabel}:{" "}
+                    {result.ratios.debtPct !== null
+                      ? `${result.ratios.debtPct.toFixed(2)}%`
+                      : "N/A"}
                     <span className="ml-2 text-xs font-normal text-slate-400">
                       ({t.limitLabel}{" "}
                       {formatLimitLabel(result.thresholds.maxDebtRatio)})
@@ -725,13 +740,58 @@ export default function StockDetailView({
                   </div>
                   <p className="mt-2 text-sm font-semibold text-white">
                     {t.currentLabel}:{" "}
-                    {stock.interestDepositsToMarketCapPct.toFixed(2)}%
+                    {result.ratios.depositPct !== null
+                      ? `${result.ratios.depositPct.toFixed(2)}%`
+                      : "N/A"}
                     <span className="ml-2 text-xs font-normal text-slate-400">
                       ({t.limitLabel}{" "}
                       {formatLimitLabel(result.thresholds.maxDepositRatio)})
                     </span>
                   </p>
                 </div>
+
+                {/* 5. FTSE (Assets): (Accounts Receivable + Cash) / Total Assets < 50% */}
+                {shariahStandard === "FTSE" && (
+                  <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 sm:col-span-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-slate-300">
+                        {locale === "th"
+                          ? "(ลูกหนี้การค้า + เงินสด) / สินทรัพย์รวม"
+                          : locale === "ar"
+                            ? "(الذمم المدينة + النقد) / إجمالي الأصول"
+                            : "(Accounts Receivable + Cash) / Total Assets"}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          result.checks.receivablesAndCashRatio === undefined
+                            ? "bg-slate-800 text-slate-300"
+                            : result.checks.receivablesAndCashRatio
+                              ? "bg-emerald-500/15 text-emerald-300"
+                              : "bg-rose-500/15 text-rose-300"
+                        }`}
+                      >
+                        {result.checks.receivablesAndCashRatio === undefined
+                          ? "N/A"
+                          : result.checks.receivablesAndCashRatio
+                            ? t.passLabel
+                            : t.failLabel}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm font-semibold text-white">
+                      {t.currentLabel}:{" "}
+                      {result.ratios.receivablesAndCashPct !== null
+                        ? `${result.ratios.receivablesAndCashPct.toFixed(2)}%`
+                        : "N/A"}
+                      <span className="ml-2 text-xs font-normal text-slate-400">
+                        ({t.limitLabel}{" "}
+                        {formatLimitLabel(
+                          result.thresholds.maxReceivablesAndCashRatio ?? 50
+                        )}
+                        )
+                      </span>
+                    </p>
+                  </div>
+                )}
               </div>
             </section>
 
