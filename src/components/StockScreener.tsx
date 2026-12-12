@@ -749,7 +749,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                   <div className="flex items-center gap-2">
                     {/* Emerald badge for Halal, rose badge for Not Halal */}
                     <span
-                      className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                      className={`whitespace-nowrap shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${
                         isHalal
                           ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
                           : "border-rose-500/30 bg-rose-500/10 text-rose-400"
@@ -851,7 +851,7 @@ export default function StockScreener({ stocks }: StockScreenerProps) {
                     {selectedStock.ticker}
                   </h2>
                   <span
-                    className={`rounded-full border px-3 py-0.5 text-xs font-medium ${
+                    className={`whitespace-nowrap shrink-0 rounded-full border px-3 py-0.5 text-xs font-medium ${
                       selectedResult.status === "Halal"
                         ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
                         : "border-rose-500/30 bg-rose-500/10 text-rose-400"
