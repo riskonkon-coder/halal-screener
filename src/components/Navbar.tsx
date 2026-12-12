@@ -10,6 +10,7 @@ const NAV_LABELS: Record<
   Locale,
   {
     screener: string;
+    bulkScreener: string;
     stockDetail: string;
     zakat: string;
     portfolio: string;
@@ -23,6 +24,7 @@ const NAV_LABELS: Record<
 > = {
   en: {
     screener: "Screener",
+    bulkScreener: "Bulk Screener",
     stockDetail: "Stock Detail",
     zakat: "Zakat",
     portfolio: "Portfolio & Watchlist",
@@ -35,6 +37,7 @@ const NAV_LABELS: Record<
   },
   th: {
     screener: "คัดกรองหุ้น",
+    bulkScreener: "คัดกรองหลายหุ้น",
     stockDetail: "รายละเอียดหุ้น",
     zakat: "คำนวณซะกาต",
     portfolio: "พอร์ต & รายการโปรด",
@@ -47,6 +50,7 @@ const NAV_LABELS: Record<
   },
   ar: {
     screener: "فاحص الأسهم",
+    bulkScreener: "الفحص الجماعي",
     stockDetail: "تفاصيل السهم",
     zakat: "الزكاة",
     portfolio: "المحفظة والمراقبة",
@@ -79,6 +83,11 @@ export default function Navbar() {
 
   const navItems = [
     { href: "/", label: labels.screener, match: (p: string) => p === "/" },
+    {
+      href: "/bulk-screener",
+      label: labels.bulkScreener,
+      match: (p: string) => p.startsWith("/bulk-screener"),
+    },
     {
       href: "/stock/AAPL",
       label: labels.stockDetail,
