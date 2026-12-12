@@ -15,13 +15,15 @@ interface AuthModalProps {
   onClose: () => void;
 }
 
-type AuthMode = "magic" | "password";
+type AuthMode = "magic" | "password" | "forgot";
 
 const AUTH_COPY: Record<
   Locale,
   {
     title: string;
     subtitle: string;
+    forgotTitle: string;
+    forgotSubtitle: string;
     magicTab: string;
     passwordTab: string;
     emailLabel: string;
@@ -34,11 +36,17 @@ const AUTH_COPY: Record<
     verifyOtp: string;
     signInPassword: string;
     signUpPassword: string;
+    forgotPassword: string;
+    sendResetLink: string;
+    backToSignIn: string;
+    resetPasswordCta: string;
     switchToSignUp: string;
     switchToSignIn: string;
     sending: string;
     magicSent: string;
+    resetSent: string;
     signUpSuccess: string;
+    invalidCredentials: string;
     guestNote: string;
     notConfigured: string;
     networkError: string;
@@ -49,6 +57,9 @@ const AUTH_COPY: Record<
     title: "Sign in to Cloud Sync",
     subtitle:
       "Sync your portfolio, transactions, watchlist, and Zakat history across devices. Optional — guest mode stays available anytime.",
+    forgotTitle: "Reset your password",
+    forgotSubtitle:
+      "Enter your email address and we'll send you a link to set a new password.",
     magicTab: "Magic Link / OTP",
     passwordTab: "Email & Password",
     emailLabel: "Email address",
@@ -61,13 +72,21 @@ const AUTH_COPY: Record<
     verifyOtp: "Verify Code",
     signInPassword: "Sign In",
     signUpPassword: "Create Account",
+    forgotPassword: "Forgot password?",
+    sendResetLink: "Send Reset Link",
+    backToSignIn: "Back to Sign In",
+    resetPasswordCta: "Reset / Set New Password",
     switchToSignUp: "New here? Create an account",
     switchToSignIn: "Already have an account? Sign in",
     sending: "Please wait...",
     magicSent:
       "Check your inbox! Click the magic link or enter the 6-digit code below.",
+    resetSent:
+      "Password reset link sent! Check your inbox (and spam folder) and click the link to set a new password.",
     signUpSuccess:
       "Account created! Check your email to confirm your address, then sign in.",
+    invalidCredentials:
+      "Incorrect email or password. If you previously signed in via email link/OTP or forgot your password, click \"Forgot password?\" below to set a new password.",
     guestNote:
       "Your existing local data will be safely migrated to the cloud on first sign-in.",
     notConfigured:
@@ -80,6 +99,9 @@ const AUTH_COPY: Record<
     title: "เข้าสู่ระบบเพื่อซิงค์พอร์ตขึ้นคลาวด์",
     subtitle:
       "ซิงค์พอร์ตโฟลิโอ รายการซื้อขาย รายการโปรด และประวัติซะกาตข้ามอุปกรณ์ (ไม่บังคับ — ใช้งานแบบ Guest ได้ตามปกติ)",
+    forgotTitle: "รีเซ็ตรหัสผ่าน",
+    forgotSubtitle:
+      "กรอกอีเมลของคุณ แล้วเราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปให้ทางอีเมล",
     magicTab: "ลิงก์อีเมล / OTP",
     passwordTab: "อีเมล & รหัสผ่าน",
     emailLabel: "อีเมล",
@@ -92,13 +114,21 @@ const AUTH_COPY: Record<
     verifyOtp: "ยืนยันรหัส OTP",
     signInPassword: "เข้าสู่ระบบ",
     signUpPassword: "สมัครสมาชิก",
+    forgotPassword: "ลืมรหัสผ่าน?",
+    sendResetLink: "ส่งลิงก์รีเซ็ตรหัสผ่าน",
+    backToSignIn: "กลับไปหน้าเข้าสู่ระบบ",
+    resetPasswordCta: "รีเซ็ต / ตั้งรหัสผ่านใหม่",
     switchToSignUp: "ยังไม่มีบัญชี? สมัครสมาชิก",
     switchToSignIn: "มีบัญชีแล้ว? เข้าสู่ระบบ",
     sending: "กำลังดำเนินการ...",
     magicSent:
       "ส่งอีเมลแล้ว! คลิกลิงก์ในกล่องข้อความ หรือกรอกรหัส 6 หลักด้านล่าง",
+    resetSent:
+      "ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว! กรุณาตรวจสอบกล่องข้อความ (รวมถึงโฟลเดอร์สแปม) แล้วคลิกลิงก์เพื่อตั้งรหัสผ่านใหม่",
     signUpSuccess:
       "สร้างบัญชีแล้ว! กรุณายืนยันอีเมลในกล่องข้อความแล้วเข้าสู่ระบบ",
+    invalidCredentials:
+      "อีเมลหรือรหัสผ่านไม่ถูกต้อง หากคุณเคยเข้าสู่ระบบด้วยลิงก์อีเมล/OTP หรือจำรหัสผ่านไม่ได้ สามารถกด \"ลืมรหัสผ่าน?\" เพื่อตั้งรหัสผ่านใหม่ได้ทันที",
     guestNote:
       "ข้อมูลพอร์ตที่บันทึกไว้ในเครื่องจะถูกย้ายขึ้นคลาวด์ให้อัตโนมัติเมื่อเข้าสู่ระบบครั้งแรก",
     notConfigured:
@@ -111,6 +141,9 @@ const AUTH_COPY: Record<
     title: "تسجيل الدخول للمزامنة السحابية",
     subtitle:
       "زامن محفظتك ومعاملاتك وقائمة المراقبة وسجل الزكاة عبر أجهزتك. اختياري — يظل وضع الضيف متاحاً دائماً.",
+    forgotTitle: "إعادة تعيين كلمة المرور",
+    forgotSubtitle:
+      "أدخل بريدك الإلكتروني وسنرسل لك رابطاً لتعيين كلمة مرور جديدة.",
     magicTab: "رابط سحري / رمز OTP",
     passwordTab: "البريد وكلمة المرور",
     emailLabel: "البريد الإلكتروني",
@@ -123,13 +156,21 @@ const AUTH_COPY: Record<
     verifyOtp: "تأكيد الرمز",
     signInPassword: "تسجيل الدخول",
     signUpPassword: "إنشاء حساب",
+    forgotPassword: "نسيت كلمة المرور؟",
+    sendResetLink: "إرسال رابط إعادة التعيين",
+    backToSignIn: "العودة إلى تسجيل الدخول",
+    resetPasswordCta: "إعادة تعيين / تعيين كلمة مرور جديدة",
     switchToSignUp: "جديد هنا؟ أنشئ حساباً",
     switchToSignIn: "لديك حساب بالفعل؟ سجّل الدخول",
     sending: "يرجى الانتظار...",
     magicSent:
       "تحقق من بريدك! انقر على الرابط السحري أو أدخل الرمز المكوّن من 6 أرقام أدناه.",
+    resetSent:
+      "تم إرسال رابط إعادة تعيين كلمة المرور! تحقق من بريدك الوارد (ومجلد الرسائل غير المرغوب فيها) وانقر على الرابط لتعيين كلمة مرور جديدة.",
     signUpSuccess:
       "تم إنشاء الحساب! تحقق من بريدك لتأكيد عنوانك ثم سجّل الدخول.",
+    invalidCredentials:
+      "البريد الإلكتروني أو كلمة المرور غير صحيحة. إذا كنت قد سجّلت الدخول سابقاً عبر رابط البريد/OTP أو نسيت كلمة المرور، انقر على \"نسيت كلمة المرور؟\" أدناه لتعيين كلمة مرور جديدة.",
     guestNote:
       "سيتم نقل بياناتك المحلية بأمان إلى السحابة تلقائياً عند أول تسجيل دخول.",
     notConfigured:
@@ -146,17 +187,23 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
   const supabase = getSupabaseBrowserClient();
   const configError = getSupabaseConfigError();
 
-  // Convert raw network/fetch failures into a clear, localized message
-  function formatAuthError(rawMessage: string): string {
+  // Convert raw Supabase/network errors into clear, localized messages
+  function formatAuthError(rawMessage: string): {
+    text: string;
+    isInvalidCredentials: boolean;
+  } {
     const lower = rawMessage.toLowerCase();
     if (
       lower.includes("failed to fetch") ||
       lower.includes("networkerror") ||
       lower.includes("load failed")
     ) {
-      return copy.networkError;
+      return { text: copy.networkError, isInvalidCredentials: false };
     }
-    return rawMessage;
+    if (lower.includes("invalid login credentials")) {
+      return { text: copy.invalidCredentials, isInvalidCredentials: true };
+    }
+    return { text: rawMessage, isInvalidCredentials: false };
   }
 
   // Default to password mode while Magic Link / OTP is disabled
@@ -170,7 +217,16 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showForgotShortcut, setShowForgotShortcut] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  // Switch cleanly to the Forgot Password view while keeping the entered email
+  function openForgotPasswordView() {
+    setMode("forgot");
+    setError(null);
+    setMessage(null);
+    setShowForgotShortcut(false);
+  }
 
   // Send Email Magic Link / OTP code
   async function handleSendMagicLink(e: FormEvent) {
@@ -187,7 +243,7 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
         options: { emailRedirectTo: redirectUrl },
       });
       if (authError) {
-        setError(formatAuthError(authError.message));
+        setError(formatAuthError(authError.message).text);
       } else {
         setOtpSent(true);
         setMessage(copy.magicSent);
@@ -196,7 +252,7 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
       setError(
         formatAuthError(
           err instanceof Error ? err.message : "Authentication error"
-        )
+        ).text
       );
     } finally {
       setLoading(false);
@@ -217,7 +273,7 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
         type: "email",
       });
       if (verifyError) {
-        setError(formatAuthError(verifyError.message));
+        setError(formatAuthError(verifyError.message).text);
       } else {
         onClose();
       }
@@ -225,7 +281,7 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
       setError(
         formatAuthError(
           err instanceof Error ? err.message : "Verification failed"
-        )
+        ).text
       );
     } finally {
       setLoading(false);
@@ -239,6 +295,7 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
     setLoading(true);
     setError(null);
     setMessage(null);
+    setShowForgotShortcut(false);
 
     try {
       if (isSignUp) {
@@ -247,7 +304,7 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
           password,
         });
         if (signUpError) {
-          setError(formatAuthError(signUpError.message));
+          setError(formatAuthError(signUpError.message).text);
         } else if (data.session) {
           onClose();
         } else {
@@ -259,7 +316,9 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
           password,
         });
         if (signInError) {
-          setError(formatAuthError(signInError.message));
+          const formatted = formatAuthError(signInError.message);
+          setError(formatted.text);
+          setShowForgotShortcut(formatted.isInvalidCredentials);
         } else {
           onClose();
         }
@@ -268,7 +327,37 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
       setError(
         formatAuthError(
           err instanceof Error ? err.message : "Authentication error"
-        )
+        ).text
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Send password reset email redirecting through /auth/callback to /reset-password
+  async function handleForgotPasswordSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase) return;
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const redirectTo = `${window.location.origin}/auth/callback?next=/reset-password`;
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        { redirectTo }
+      );
+      if (resetError) {
+        setError(formatAuthError(resetError.message).text);
+      } else {
+        setMessage(copy.resetSent);
+      }
+    } catch (err) {
+      setError(
+        formatAuthError(
+          err instanceof Error ? err.message : "Password reset failed"
+        ).text
       );
     } finally {
       setLoading(false);
@@ -294,10 +383,10 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
               id="auth-modal-title"
               className="text-lg font-bold text-white"
             >
-              {copy.title}
+              {mode === "forgot" ? copy.forgotTitle : copy.title}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              {copy.subtitle}
+              {mode === "forgot" ? copy.forgotSubtitle : copy.subtitle}
             </p>
           </div>
           <button
@@ -322,8 +411,8 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
           </div>
         ) : (
           <>
-            {/* Auth method tabs (hidden while Magic Link / OTP is disabled) */}
-            {ENABLE_MAGIC_LINK_OTP && (
+            {/* Auth method tabs (hidden while Magic Link / OTP is disabled or in Forgot Password view) */}
+            {ENABLE_MAGIC_LINK_OTP && mode !== "forgot" && (
               <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1">
                 <button
                   type="button"
@@ -422,6 +511,50 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
                   </form>
                 )}
               </div>
+            ) : mode === "forgot" ? (
+              /* Forgot Password flow */
+              <form
+                onSubmit={handleForgotPasswordSubmit}
+                className="mt-4 space-y-3"
+              >
+                <div>
+                  <label
+                    htmlFor="auth-email-forgot"
+                    className="mb-1 block text-xs font-medium text-slate-300"
+                  >
+                    {copy.emailLabel}
+                  </label>
+                  <input
+                    id="auth-email-forgot"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={copy.emailPlaceholder}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+                >
+                  {loading ? copy.sending : copy.sendResetLink}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("password");
+                    setIsSignUp(false);
+                    setError(null);
+                    setMessage(null);
+                    setShowForgotShortcut(false);
+                  }}
+                  className="w-full text-center text-xs text-slate-400 transition hover:text-emerald-300"
+                >
+                  {copy.backToSignIn}
+                </button>
+              </form>
             ) : (
               /* Email + Password flow */
               <form onSubmit={handlePasswordSubmit} className="mt-4 space-y-3">
@@ -459,6 +592,18 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
                     placeholder={copy.passwordPlaceholder}
                     className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                   />
+                  {/* Forgot password link shown in Sign In mode */}
+                  {!isSignUp && (
+                    <div className="mt-1.5 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={openForgotPasswordView}
+                        className="text-xs font-medium text-emerald-400 transition hover:text-emerald-300 hover:underline"
+                      >
+                        {copy.forgotPassword}
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <button
                   type="submit"
@@ -477,6 +622,7 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
                     setIsSignUp((prev) => !prev);
                     setError(null);
                     setMessage(null);
+                    setShowForgotShortcut(false);
                   }}
                   className="w-full text-center text-xs text-slate-400 transition hover:text-emerald-300"
                 >
@@ -492,9 +638,19 @@ export default function AuthModal({ locale, onClose }: AuthModalProps) {
               </p>
             )}
             {error && (
-              <p className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
-                {error}
-              </p>
+              <div className="mt-3 space-y-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
+                <p className="leading-relaxed">{error}</p>
+                {/* Quick-action button when invalid credentials occur */}
+                {showForgotShortcut && mode === "password" && !isSignUp && (
+                  <button
+                    type="button"
+                    onClick={openForgotPasswordView}
+                    className="w-full rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+                  >
+                    {copy.resetPasswordCta}
+                  </button>
+                )}
+              </div>
             )}
 
             <p className="mt-4 text-center text-[11px] text-slate-500">
