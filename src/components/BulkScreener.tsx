@@ -62,7 +62,6 @@ const SAMPLE_PRESETS: SamplePreset[] = [
 const BULK_LABELS: Record<
   Locale,
   {
-    badge: string;
     title: string;
     subtitle: string;
     standardLabel: string;
@@ -96,7 +95,6 @@ const BULK_LABELS: Record<
   }
 > = {
   en: {
-    badge: "No Login Required",
     title: "Bulk Portfolio Screener",
     subtitle:
       "Paste up to 20 stock tickers to screen your entire watchlist or portfolio at once across Shariah standards.",
@@ -131,7 +129,6 @@ const BULK_LABELS: Record<
     scanningRow: "Screening...",
   },
   th: {
-    badge: "ไม่ต้องเข้าสู่ระบบ",
     title: "คัดกรองหุ้นหลายตัวพร้อมกัน",
     subtitle:
       "วางชื่อหุ้นได้สูงสุด 20 ตัว เพื่อตรวจสอบสถานะฮาลาลทั้งพอร์ตในครั้งเดียวตามมาตรฐานชะรีอะฮ์",
@@ -166,7 +163,6 @@ const BULK_LABELS: Record<
     scanningRow: "กำลังตรวจสอบ...",
   },
   ar: {
-    badge: "بدون تسجيل دخول",
     title: "الفحص الجماعي للمحفظة",
     subtitle:
       "الصق حتى 20 رمزاً للأسهم لفحص محفظتك أو قائمة مراقبتك بالكامل دفعة واحدة وفق المعايير الشرعية.",
@@ -452,10 +448,7 @@ export default function BulkScreener() {
       {/* Page Header */}
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-            {t.badge}
-          </span>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
             {t.title}
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-400">

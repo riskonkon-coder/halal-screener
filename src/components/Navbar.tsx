@@ -20,6 +20,7 @@ const NAV_LABELS: Record<
     synced: string;
     syncing: string;
     syncError: string;
+    syncRetryHint: string;
   }
 > = {
   en: {
@@ -34,6 +35,7 @@ const NAV_LABELS: Record<
     synced: "Synced to Cloud",
     syncing: "Syncing...",
     syncError: "Sync Error",
+    syncRetryHint: "Click to retry sync",
   },
   th: {
     screener: "คัดกรองหุ้น",
@@ -47,6 +49,7 @@ const NAV_LABELS: Record<
     synced: "ซิงค์คลาวด์แล้ว",
     syncing: "กำลังซิงค์...",
     syncError: "ซิงค์ไม่สำเร็จ",
+    syncRetryHint: "คลิกเพื่อลองซิงค์อีกครั้ง",
   },
   ar: {
     screener: "فاحص الأسهم",
@@ -60,6 +63,7 @@ const NAV_LABELS: Record<
     synced: "متزامن سحابياً",
     syncing: "جارٍ المزامنة...",
     syncError: "خطأ في المزامنة",
+    syncRetryHint: "انقر لإعادة المحاولة",
   },
 };
 
@@ -72,6 +76,8 @@ export default function Navbar() {
     user,
     authLoading,
     syncStatus,
+    syncError,
+    retrySync,
     openAuthModal,
     signOut,
   } = useAppContext();
@@ -167,22 +173,31 @@ export default function Navbar() {
                 >
                   {user.email}
                 </span>
-                <span
-                  className={`hidden items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold md:inline-flex ${
-                    syncStatus === "error"
-                      ? "bg-rose-500/15 text-rose-300"
-                      : syncStatus === "syncing"
+                {syncStatus === "error" ? (
+                  <button
+                    type="button"
+                    onClick={() => void retrySync()}
+                    title={
+                      syncError
+                        ? `${syncError} — ${labels.syncRetryHint}`
+                        : labels.syncRetryHint
+                    }
+                    className="hidden cursor-pointer items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-300 transition hover:bg-rose-500/25 md:inline-flex"
+                  >
+                    ● {labels.syncError}
+                  </button>
+                ) : (
+                  <span
+                    className={`hidden items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold md:inline-flex ${
+                      syncStatus === "syncing"
                         ? "bg-amber-500/15 text-amber-300"
                         : "bg-emerald-500/15 text-emerald-300"
-                  }`}
-                >
-                  ●{" "}
-                  {syncStatus === "error"
-                    ? labels.syncError
-                    : syncStatus === "syncing"
-                      ? labels.syncing
-                      : labels.synced}
-                </span>
+                    }`}
+                  >
+                    ●{" "}
+                    {syncStatus === "syncing" ? labels.syncing : labels.synced}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => void signOut()}

@@ -89,8 +89,28 @@ interface AppContextValue {
   user: User | null;
   authLoading: boolean;
   syncStatus: CloudSyncStatus;
+  syncError: string | null;
+  retrySync: () => Promise<void>;
   openAuthModal: () => void;
   signOut: () => Promise<void>;
+}
+
+// Extract a concise, human-readable message from Supabase or runtime errors
+function formatSyncError(err: unknown): string {
+  if (!err) return "Unknown sync error";
+  if (typeof err === "string") return err;
+  if (typeof err === "object") {
+    const e = err as {
+      message?: string;
+      code?: string;
+      hint?: string;
+    };
+    const parts = [e.message, e.code ? `(${e.code})` : "", e.hint].filter(
+      Boolean
+    );
+    if (parts.length > 0) return parts.join(" ");
+  }
+  return "Unknown sync error";
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -116,6 +136,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>("idle");
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncRetryCount, setSyncRetryCount] = useState(0);
 
   // Track which user ID has completed initial cloud fetch/merge
   const cloudLoadedForUserRef = useRef<string | null>(null);
@@ -432,9 +454,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!isMounted) return;
       const nextUser = session?.user ?? null;
       setUser(nextUser);
+      setAuthLoading(false);
       if (!nextUser) {
         cloudLoadedForUserRef.current = null;
         setSyncStatus("idle");
+        setSyncError(null);
       }
     });
 
@@ -446,7 +470,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // On sign-in: fetch cloud row, or migrate local guest data if cloud is empty
   useEffect(() => {
-    if (!isHydrated || !user) return;
+    // Wait until both localStorage and Supabase auth session have finished hydrating
+    if (!isHydrated || authLoading || !user) return;
     if (cloudLoadedForUserRef.current === user.id) return;
 
     const supabase = getSupabaseBrowserClient();
@@ -456,6 +481,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     async function loadOrMigrateCloudData(userId: string) {
       setSyncStatus("syncing");
+      setSyncError(null);
       try {
         const { data, error } = await supabase!
           .from("user_portfolio_data")
@@ -465,6 +491,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         if (cancelled) return;
         if (error) {
+          console.error("[Mizan Cloud Sync] Failed to load cloud data:", error);
+          setSyncError(formatSyncError(error));
           setSyncStatus("error");
           return;
         }
@@ -524,6 +552,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
             );
           if (cancelled) return;
           if (upsertError) {
+            console.error(
+              "[Mizan Cloud Sync] Failed to migrate local data:",
+              upsertError
+            );
+            setSyncError(formatSyncError(upsertError));
             setSyncStatus("error");
             return;
           }
@@ -531,8 +564,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         cloudLoadedForUserRef.current = userId;
         setSyncStatus("synced");
-      } catch {
-        if (!cancelled) setSyncStatus("error");
+      } catch (err) {
+        console.error("[Mizan Cloud Sync] Unexpected load/migrate error:", err);
+        if (!cancelled) {
+          setSyncError(formatSyncError(err));
+          setSyncStatus("error");
+        }
       }
     }
 
@@ -541,11 +578,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [isHydrated, user]);
+  }, [isHydrated, authLoading, user, syncRetryCount]);
 
   // Debounced auto-save (900ms) to Supabase whenever signed-in user edits data
   useEffect(() => {
-    if (!isHydrated || !user) return;
+    if (!isHydrated || authLoading || !user) return;
     if (cloudLoadedForUserRef.current !== user.id) return;
 
     if (skipNextSaveRef.current) {
@@ -557,6 +594,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
 
     setSyncStatus("syncing");
+    setSyncError(null);
     const timer = window.setTimeout(async () => {
       try {
         const { error } = await supabase.from("user_portfolio_data").upsert(
@@ -570,8 +608,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
           },
           { onConflict: "user_id" }
         );
-        setSyncStatus(error ? "error" : "synced");
-      } catch {
+        if (error) {
+          console.error("[Mizan Cloud Sync] Failed to save cloud data:", error);
+          setSyncError(formatSyncError(error));
+          setSyncStatus("error");
+        } else {
+          setSyncStatus("synced");
+        }
+      } catch (err) {
+        console.error("[Mizan Cloud Sync] Unexpected save error:", err);
+        setSyncError(formatSyncError(err));
         setSyncStatus("error");
       }
     }, 900);
@@ -579,12 +625,54 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [
     isHydrated,
+    authLoading,
     user,
     transactions,
     portfolioHoldings,
     savedWatchlist,
     zakatHistory,
   ]);
+
+  // Manually retry cloud sync (initial load/migration or upsert) after an error
+  const retrySync = useCallback(async () => {
+    if (!user || authLoading || syncStatus === "syncing") return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    // If initial cloud load hasn't completed yet, re-trigger the load/migrate effect
+    if (cloudLoadedForUserRef.current !== user.id) {
+      setSyncRetryCount((c) => c + 1);
+      return;
+    }
+
+    setSyncStatus("syncing");
+    setSyncError(null);
+    try {
+      const local = latestLocalDataRef.current;
+      const { error } = await supabase.from("user_portfolio_data").upsert(
+        {
+          user_id: user.id,
+          transactions: local.transactions,
+          holdings: local.portfolioHoldings,
+          watchlist: local.savedWatchlist,
+          zakat_history: local.zakatHistory,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" }
+      );
+      if (error) {
+        console.error("[Mizan Cloud Sync] Retry save failed:", error);
+        setSyncError(formatSyncError(error));
+        setSyncStatus("error");
+      } else {
+        setSyncStatus("synced");
+      }
+    } catch (err) {
+      console.error("[Mizan Cloud Sync] Unexpected retry error:", err);
+      setSyncError(formatSyncError(err));
+      setSyncStatus("error");
+    }
+  }, [user, authLoading, syncStatus]);
 
   const openAuthModal = useCallback(() => {
     setShowAuthModal(true);
@@ -597,6 +685,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     cloudLoadedForUserRef.current = null;
     setUser(null);
     setSyncStatus("idle");
+    setSyncError(null);
   }, []);
 
   const openCompareModal = useCallback(() => {
@@ -642,6 +731,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         user,
         authLoading,
         syncStatus,
+        syncError,
+        retrySync,
         openAuthModal,
         signOut,
       }}
