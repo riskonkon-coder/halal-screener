@@ -12,6 +12,8 @@ import {
   type ScreeningResult,
 } from "@/lib/shariah";
 import { useAppContext } from "@/context/AppContext";
+import { getEthicalFlags } from "@/lib/ethicalFlags";
+import EthicalFlagBadges from "./EthicalFlagBadges";
 
 // Scan limits to protect Yahoo Finance & our /api/screen rate limit
 const MAX_TICKERS = 20;
@@ -662,6 +664,11 @@ export default function BulkScreener() {
 
                     const { stock } = row;
                     const saved = isInWatchlist(stock.ticker);
+                    const ethicalFlags = getEthicalFlags(
+                      stock,
+                      shariahStandard,
+                      result!
+                    );
 
                     return (
                       <tr
@@ -686,6 +693,11 @@ export default function BulkScreener() {
                         </td>
                         <td className="px-4 py-3.5">
                           <VerdictBadge tier={tier!} labels={t} />
+                          <EthicalFlagBadges
+                            flags={ethicalFlags}
+                            locale={locale}
+                            compact
+                          />
                         </td>
                         <td
                           className={`px-4 py-3.5 font-mono text-xs font-semibold ${
@@ -783,6 +795,11 @@ export default function BulkScreener() {
 
               const { stock } = row;
               const saved = isInWatchlist(stock.ticker);
+              const ethicalFlags = getEthicalFlags(
+                stock,
+                shariahStandard,
+                result!
+              );
 
               return (
                 <div
@@ -806,6 +823,13 @@ export default function BulkScreener() {
                     </div>
                     <VerdictBadge tier={tier!} labels={t} />
                   </div>
+
+                  {/* Ethical & borderline advisory badges */}
+                  <EthicalFlagBadges
+                    flags={ethicalFlags}
+                    locale={locale}
+                    compact
+                  />
 
                   {/* 3 financial ratio pills */}
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">

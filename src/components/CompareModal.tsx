@@ -8,6 +8,8 @@ import {
   type ShariahStandard,
 } from "@/lib/shariah";
 import { TRANSLATIONS, type Locale } from "@/lib/i18n";
+import { getEthicalFlags } from "@/lib/ethicalFlags";
+import EthicalFlagBadges from "./EthicalFlagBadges";
 
 interface CompareModalProps {
   // Exactly two stocks to compare side by side
@@ -127,6 +129,7 @@ export default function CompareModal({
             { stock: stockB, result: resultB },
           ].map(({ stock, result }) => {
             const isHalal = result.status === "Halal";
+            const ethicalFlags = getEthicalFlags(stock, standard, result);
             return (
               <div
                 key={stock.ticker}
@@ -177,6 +180,13 @@ export default function CompareModal({
                     )}
                   </div>
                 )}
+
+                {/* Ethical & borderline advisory badges */}
+                <EthicalFlagBadges
+                  flags={ethicalFlags}
+                  locale={locale}
+                  compact
+                />
               </div>
             );
           })}

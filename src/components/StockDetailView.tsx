@@ -14,7 +14,9 @@ import { TRANSLATIONS, type Locale } from "@/lib/i18n";
 import { useAppContext } from "@/context/AppContext";
 import FinancialHealthSection from "./FinancialHealthSection";
 import PurificationCalculator from "./PurificationCalculator";
+import EthicalFlagBadges from "./EthicalFlagBadges";
 import { estimateAnnualDividends } from "./PortfolioScanner";
+import { getEthicalFlags } from "@/lib/ethicalFlags";
 
 const DETAIL_COPY: Record<
   Locale,
@@ -393,6 +395,7 @@ export default function StockDetailView({
       {/* Main Stock Detail Content */}
       {!isLoading && stock && (() => {
         const result = screenStock(stock, shariahStandard);
+        const ethicalFlags = getEthicalFlags(stock, shariahStandard, result);
         const inWatchlist = isInWatchlist(stock.ticker);
         const inPortfolio = isInPortfolio(stock.ticker);
         const isCompared = compareStocks.some((s) => s.ticker === stock.ticker);
@@ -445,6 +448,8 @@ export default function StockDetailView({
                   <p className="mt-0.5 text-xs text-slate-400">
                     {stock.sector}
                   </p>
+                  {/* Ethical & borderline advisory badges with expandable info + disclaimer */}
+                  <EthicalFlagBadges flags={ethicalFlags} locale={locale} />
                 </div>
 
                 {/* Action buttons: Compare, Watchlist, Portfolio, Share */}
