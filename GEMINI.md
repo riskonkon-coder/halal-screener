@@ -1,5 +1,6 @@
-- Project: Global Halal Stock Screener (Next.js App Router, TypeScript, Tailwind CSS).
-- Learning Mode: I am learning to code from scratch. Build in tiny, clear steps (1 small feature per request).
-- Code Clarity: Add brief, clear inline comments explaining what key lines do. Keep components small and easy to read.
-- Token Discipline: Only inspect/edit files explicitly needed. Keep chat responses concise (short bullet points: what files changed & how to test). Never install extra packages without asking first.
-- Shariah Screening Baseline: Non-compliant revenue < 5%, Interest-bearing debt / Market Cap < 30%, Interest-bearing deposits / Market Cap < 30%.
+- Project: Mizan Invest (Next.js App Router, TypeScript, Tailwind CSS, Supabase Auth/DB with RLS).
+- Languages & Standards: Always support `th`, `en`, and `ar` UI text. Screening standards: AAOIFI (<30% debt/deposits, <5% revenue), DJIM (<33%), and Strict (0%).
+- Security: Never expose server secrets or `SUPABASE_SERVICE_ROLE_KEY` in client components.
+- Learning & Clarity: Build in small, clear steps. Keep components small; add brief inline comments explaining key lines.
+- Token Discipline: Only inspect/edit files explicitly needed. Never refactor unrelated code or install packages without asking. Keep replies concise (short bullets: changed files & how to test).
+- Verification & Git: Verify with `npx tsc --noEmit` only. Do NOT run `npm run build` or any `git` commands unless explicitly asked.
